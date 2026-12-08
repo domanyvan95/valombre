@@ -46,7 +46,16 @@ const ETYPES = {
   skel: { hp: 32, spd: 33, dmg: 7, xp: 3, r: 6, col: '#e8e4d4', h: 13 },
   orc: { hp: 85, spd: 27, dmg: 10, xp: 7, r: 8, col: '#6fa04a', h: 15, kbRes: .45 },
 };
+const BOSSES = [
+  { id: 'b_orc', name: 'Gorvak, le Roi Orc', sub: 'Il fonce droit sur vous !', hp: 900, spd: 30, dmg: 18, r: 20, sc: 3, h: 15, col: '#6fa04a' },
+  { id: 'b_lich', name: 'Morvane, la Liche', sub: 'Gare à ses orbes et à ses morts-vivants !', hp: 750, spd: 28, dmg: 14, r: 14, sc: 3, h: 18, col: '#a070ff' },
+  { id: 'b_slime', name: 'Gloubor, le Slime Roi', sub: 'Il bondit et se divise !', hp: 1000, spd: 0, dmg: 16, r: 22, sc: 3.5, h: 10, col: '#5a9aff' },
+  { id: 'b_demon', name: 'Vexar, le Démon ailé', sub: 'Esquive ses boules de feu !', hp: 800, spd: 48, dmg: 14, r: 16, sc: 3, h: 14, col: '#ff5a3a' },
+  { id: 'b_golem', name: 'Kronn, le Colosse', sub: 'Fuis quand il frappe le sol !', hp: 1300, spd: 18, dmg: 22, r: 22, sc: 3, h: 16, col: '#9aa2ae' },
+];
+for (const B of BOSSES) ETYPES[B.id] = { hp: B.hp, spd: B.spd, dmg: B.dmg, xp: 0, r: B.r, col: B.col, h: B.h, kbRes: .04 };
 const ETYPE_IDS = Object.keys(ETYPES);
+const EPROJ_IDS = ['orb', 'fire', 'rock'];
 const PROJ_IDS = ['dagger', 'arrow', 'bolt', 'fire', 'axe'];
 const PICK_IDS = ['chest', 'food', 'magnet', 'heart', 'scroll'];
 const GATES = [{ x: 240, y: IN.y0 + 4, s: 't' }, { x: 240, y: IN.y1 - 6, s: 'b' }, { x: IN.x0 + 6, y: 144, s: 'l' }, { x: IN.x1 - 6, y: 144, s: 'r' }];
@@ -55,7 +64,7 @@ const xpFor = l => Math.floor(3 + l * 3 + Math.pow(l, 1.5) * .5);
 const xpMul = p => 1 / (1 + .08 * (p.lvl - 1));
 
 function createGame(solo) {
-  const G = { solo, t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
+  const G = { solo, t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
   let sfxSeen = new Set();
   const EV = o => { if (o.k === 'num') { if (G.nNum >= 60) return; G.nNum++; } if (G.ev.length < 500) G.ev.push(o); };
   const SFX = (s, p) => { const k = s + (p == null ? '' : ':' + p); if (sfxSeen.has(k)) return; sfxSeen.add(k); EV({ k: 'sfx', s, p }); };
@@ -104,9 +113,45 @@ function createGame(solo) {
     for (let i = 0; i < n && tries < 500; tries++) { const sd = (Math.random() * 4) | 0; let x, y;
       if (sd === 0) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y0 + 14; } else if (sd === 1) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y1 - 14; } else if (sd === 2) { x = IN.x0 + 14; y = rnd(IN.y0 + 14, IN.y1 - 14); } else { x = IN.x1 - 14; y = rnd(IN.y0 + 14, IN.y1 - 14); }
       if (G.players.some(p => Math.hypot(x - p.x, y - p.y) < 70)) continue; G.portals.push({ x, y, type: t, t: 1 + i * .04, m: 1 + i * .04 }); i++; } }
-  function spawnBoss() { G.bossCount++; const e = makeEnemy('orc', 240, IN.y0 + 10); G.gfl[0] = 1.2;
-    e.boss = true; e.hp = e.maxHp = 900 * (1 + (G.bossCount - 1) * .9) * (1 + G.t / 300) * (1 + .7 * (nP() - 1)); e.r = 20; e.h = 15; e.sc = 3; e.spd = 30; e.dmg = 18 * (1 + G.t / 400); e.xp = 0; e.kbRes = .04; e.ct = 3; e.tele = 0; e.charge = 0;
-    G.enemies.push(e); G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'VAGUE ' + G.wave + ' · BOSS', b: 'Gorvak, le Roi Orc, arrive !' }); EV({ k: 'shake', v: 6 }); }
+  function spawnBoss() { G.bossCount++; const bi = (G.bossCount - 1) % BOSSES.length, tier = Math.floor((G.bossCount - 1) / BOSSES.length), B = BOSSES[bi];
+    const e = makeEnemy(B.id, 240, IN.y0 + 12); G.gfl[0] = 1.2;
+    e.boss = true; e.bi = bi; e.hp = e.maxHp = B.hp * (1 + (G.bossCount - 1) * .9) * (1 + G.t / 300) * (1 + .7 * (nP() - 1)); e.r = B.r; e.h = B.h; e.sc = B.sc;
+    e.spd = B.spd * (1 + tier * .15); e.dmg = B.dmg * (1 + G.t / 400); e.xp = 0; e.kbRes = .04; e.ct = 3; e.tele = 0; e.charge = 0; e.t2 = 5; e.tp = 0; e.split = 0; e.tier = tier;
+    G.enemies.push(e); G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'VAGUE ' + G.wave + ' · BOSS', b: B.name + ' — ' + B.sub }); EV({ k: 'shake', v: 6 }); }
+  function eShoot(x, y, a, spd, dmg, img, r) { if (G.eprojs.length < 160) G.eprojs.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, dmg, img, r: r || 4, life: 5 }); }
+  function slam(e, Rr) { EV({ k: 'fx', f: 'ring', x: R(e.x), y: R(e.y), R: R(Rr), l: .4, c: e.col }); EV({ k: 'shake', v: 5 }); SFX('boom');
+    for (const p of G.players) if (!p.down && Math.hypot(p.x - e.x, p.y - e.y) < Rr + 6) hurtPlayer(p, e.dmg * 1.2); }
+  function bossAI(e, dx, dy, d, dt) { let vx = dx / d, vy = dy / d, sp = e.spd; const n = 1 + e.tier; e.ct -= dt;
+    switch (e.type) {
+      case 'b_orc':
+        if (e.charge > 0) { e.charge -= dt; vx = e.cdx; vy = e.cdy; sp = 175; } else if (e.tele > 0) { e.tele -= dt; sp = 0; if (e.tele <= 0) { e.charge = .75; e.cdx = dx / d; e.cdy = dy / d; } } else if (e.ct <= 0) { e.ct = 4.5; e.tele = .6; }
+        break;
+      case 'b_lich': {
+        if (d < 80) { vx = -vx; vy = -vy; } else if (d < 115) sp *= .25;
+        if (e.tele > 0) { e.tele -= dt; sp = 0; if (e.tele <= 0) { const k = 10 + 2 * n, o = Math.random() * TAU; for (let i = 0; i < k; i++) eShoot(e.x, e.y - 6, o + i * TAU / k, 70, e.dmg * .7, 'orb', 4); SFX('zap'); } }
+        else if (e.ct <= 0) { e.ct = 3.2; e.tele = .5; }
+        e.t2 -= dt; if (e.t2 <= 0) { e.t2 = 8; for (let i = 0; i < 3 + n; i++) { const a = i * TAU / (3 + n); G.portals.push({ x: clamp(e.x + Math.cos(a) * 34, IN.x0 + 14, IN.x1 - 14), y: clamp(e.y + Math.sin(a) * 26, IN.y0 + 14, IN.y1 - 14), type: 'skel', t: .9, m: .9 }); } }
+        e.tp -= dt; if (d < 42 && e.tp <= 0) { e.tp = 5; EV({ k: 'puff', x: R(e.x), y: R(e.y), c: e.col, n: 14 });
+          for (let tries = 0; tries < 20; tries++) { const x = rnd(IN.x0 + 40, IN.x1 - 40), y = rnd(IN.y0 + 40, IN.y1 - 40); if (!G.players.some(p => Math.hypot(p.x - x, p.y - y) < 120) || tries === 19) { e.x = x; e.y = y; break; } }
+          EV({ k: 'puff', x: R(e.x), y: R(e.y), c: e.col, n: 14 }); SFX('zap'); }
+        break; }
+      case 'b_slime': { sp = 0;
+        if (e.charge > 0) { e.charge -= dt; vx = e.cdx; vy = e.cdy; sp = 150; if (e.charge <= 0) slam(e, 46); }
+        else if (e.tele > 0) { e.tele -= dt; if (e.tele <= 0) { e.charge = .55; e.cdx = dx / d; e.cdy = dy / d; } }
+        else if (e.ct <= 0) { e.ct = 1.5; e.tele = .45; }
+        const f = e.hp / e.maxHp; if ((e.split < 1 && f < .66) || (e.split < 2 && f < .33)) { e.split++; for (let i = 0; i < 6 + 2 * n; i++) { const a = i * TAU / (6 + 2 * n); G.enemies.push(makeEnemy('slime', clamp(e.x + Math.cos(a) * 30, IN.x0 + 8, IN.x1 - 8), clamp(e.y + Math.sin(a) * 22, IN.y0 + 8, IN.y1 - 8))); } EV({ k: 'puff', x: R(e.x), y: R(e.y), c: e.col, n: 20 }); SFX('boom'); }
+        break; }
+      case 'b_demon': { const want = d > 115 ? 1 : d < 85 ? -1 : 0, px = -dy / d, py = dx / d; vx = dx / d * want + px * .9; vy = dy / d * want + py * .9; const l = Math.hypot(vx, vy) || 1; vx /= l; vy /= l;
+        if (e.tele > 0) { e.tele -= dt; sp *= .4; if (e.tele <= 0) { const k = 3 + 2 * n, base = Math.atan2(dy, dx); for (let i = 0; i < k; i++) eShoot(e.x, e.y, base + (i - (k - 1) / 2) * .2, 125, e.dmg * .8, 'fire', 4); SFX('boom'); } }
+        else if (e.ct <= 0) { e.ct = 2.4; e.tele = .35; }
+        break; }
+      case 'b_golem':
+        if (e.tele > 0) { e.tele -= dt; sp = 0; if (e.tele <= 0) { slam(e, 64); const k = 6 + 2 * n, o = Math.random() * TAU; for (let i = 0; i < k; i++) eShoot(e.x, e.y, o + i * TAU / k, 105, e.dmg * .8, 'rock', 4); } }
+        else if (e.ct <= 0) { e.ct = 4; e.tele = .8; }
+        break;
+    }
+    return [vx, vy, sp]; }
+
 
   function hit(e, base, o, p) { if (e.dead) return; const crit = p.critBuff > 0 || Math.random() < critChance(p);
     const d = base * p.dmgMul * (.9 + Math.random() * .2) * (crit ? 2 : 1); e.hp -= d; e.flash = .08;
@@ -196,7 +241,7 @@ function createGame(solo) {
     for (const e of G.enemies) { if (e.dead) continue; e.flash -= dt; for (const k in e.ht) e.ht[k] -= dt;
       const tp = nearestPlayer(e.x, e.y); if (!tp) break;
       const dx = tp.x - e.x, dy = tp.y - e.y, d = Math.hypot(dx, dy) || 1; let sp = e.spd, vx = dx / d, vy = dy / d;
-      if (e.boss) { e.ct -= dt; if (e.charge > 0) { e.charge -= dt; vx = e.cdx; vy = e.cdy; sp = 175; } else if (e.tele > 0) { e.tele -= dt; sp = 0; if (e.tele <= 0) { e.charge = .75; e.cdx = dx / d; e.cdy = dy / d; } } else if (e.ct <= 0) { e.ct = 4.5; e.tele = .6; } }
+      if (e.boss) [vx, vy, sp] = bossAI(e, dx, dy, d, dt);
       if (e.type === 'bat') { const w = Math.sin(G.t * 6 + e.ph) * .6; const ox = -vy * w, oy = vx * w; vx += ox; vy += oy; }
       e.x = clamp(e.x + (vx * sp + e.kbx) * dt, IN.x0 + e.r, IN.x1 - e.r); e.y = clamp(e.y + (vy * sp + e.kby) * dt, IN.y0 + e.r * .5, IN.y1 - e.r * .5);
       const dec = Math.min(1, 9 * dt); e.kbx -= e.kbx * dec; e.kby -= e.kby * dec; if (Math.abs(dx) > 1) e.face = dx < 0 ? -1 : 1;
@@ -212,6 +257,10 @@ function createGame(solo) {
       if (b.x < IN.x0 - 4 || b.x > IN.x1 + 4 || b.y > IN.y1 + 8 || (!b.grav && b.y < IN.y0 - 12)) b.life = 0;
       if (b.life <= 0 && !b.dead) { if (b.explode) explode(b.x, b.y, b.explode, b.dmg, b.owner); b.dead = true; } }
     G.projs = G.projs.filter(b => !b.dead); G.enemies = G.enemies.filter(e => !e.dead);
+    for (const b of G.eprojs) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.life <= 0 || b.x < IN.x0 - 6 || b.x > IN.x1 + 6 || b.y < IN.y0 - 12 || b.y > IN.y1 + 6) { b.dead = true; continue; }
+      for (const p of G.players) if (!p.down && Math.abs(p.x - b.x) < b.r + 6 && Math.abs(p.y - b.y) < b.r + 7) { hurtPlayer(p, b.dmg); b.dead = true; break; } }
+    G.eprojs = G.eprojs.filter(b => !b.dead);
 
     for (const k of G.pickups) { const tp = nearestPlayer(k.x, k.y); if (!tp) break; const dist = Math.hypot(tp.x - k.x, tp.y - k.y);
       if (!k.mag && dist < tp.magnet) k.mag = true;
@@ -237,7 +286,8 @@ function createGame(solo) {
         (p.moving ? 1 : 0) | (p.inv > 0 ? 2 : 0) | (p.down ? 4 : 0) | (p.choices && !G.solo ? 8 : 0) | (p.critBuff > 0 ? 16 : 0) | (sh && sh.evo ? 32 : 0),
         Math.round(p.rev * 10), sh && sh.pos ? sh.pos.flatMap(q => [R(q[0]), R(q[1])]) : 0, ws && ws.pos ? ws.pos.flatMap(q => [R(q[0]), R(q[1]), q[2] ? 1 : 0]) : 0, au && au.r ? R(au.r) : 0, p.name]; });
     const E = []; for (const e of G.enemies) { if (e.dead) continue; E.push(e.id, ETYPE_IDS.indexOf(e.type), R(e.x), R(e.y), (e.face < 0 ? 1 : 0) | (e.flash > 0 ? 2 : 0) | (e.boss && e.tele > 0 ? 4 : 0) | (e.boss ? 8 : 0)); } s.E = E;
-    s.B = G.boss ? Math.max(0, Math.round(G.boss.hp / G.boss.maxHp * 100)) : -1;
+    s.B = G.boss ? Math.max(0, Math.round(G.boss.hp / G.boss.maxHp * 100)) : -1; s.BN = G.boss ? G.boss.bi : -1;
+    const Q = []; for (const b of G.eprojs) Q.push(EPROJ_IDS.indexOf(b.img), R(b.x), R(b.y)); s.Q = Q;
     const Pr = []; for (const b of G.projs) Pr.push(PROJ_IDS.indexOf(b.img), R(b.x), R(b.y), Math.round(b.rot * 100)); s.R = Pr;
     const K = []; for (const k of G.pickups) K.push(PICK_IDS.indexOf(k.t), R(k.x), R(k.y), k.life !== undefined && k.life < 4 ? 1 : 0); s.K = K;
     const O = []; for (const q of G.portals) O.push(R(q.x), R(q.y), Math.round((1 - Math.max(0, q.t) / q.m) * 100)); s.O = O;
@@ -250,5 +300,5 @@ function createGame(solo) {
   return { G, addPlayer, removePlayer, setInput, choose, update, snapshot, meState };
 }
 
-return { createGame, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
+return { createGame, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
 });
