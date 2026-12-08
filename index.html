@@ -66,6 +66,7 @@ body{font-family:'VT323',monospace;color:var(--text)}
 .wrap{width:min(1140px,100%);margin:auto;text-align:center}
 h1.title{font-size:clamp(28px,7vw,62px);color:var(--gold);letter-spacing:3px;text-shadow:5px 5px 0 #6b2a1a,10px 10px 0 rgba(0,0,0,.45)}
 .sub{font-size:clamp(20px,2.4vw,26px);color:var(--muted);margin:14px 0 20px}
+.who b{font-weight:normal;font-size:14px;color:#fff}
 .who{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:18px;font-size:22px;flex-wrap:wrap}
 input.tx{font-family:'Press Start 2P';font-size:14px;background:var(--ink);color:#fff;border:3px solid var(--line);padding:12px;width:240px;outline:none;text-transform:none}
 input.tx:focus{border-color:var(--gold)}
@@ -174,7 +175,7 @@ table.res img{width:24px;height:24px;image-rendering:pixelated;vertical-align:mi
   <div class="wrap">
     <h1 class="title px">VALOMBRE</h1>
     <p class="sub">Les monstres déferlent par les quatre portes de l'arène. Seul ou à quatre, tiens le plus longtemps possible.</p>
-    <div class="who"><label for="name">Ton pseudo</label><input id="name" class="tx" maxlength="14" autocomplete="off" placeholder="Héros"></div>
+    <div class="who">Joueur : <b class="px" id="whoName">—</b><button class="btn" id="bRename">Changer de pseudo</button></div>
     <div class="maps" id="maps"></div>
     <div class="heroes" id="heroes"></div>
     <div class="modes">
@@ -188,6 +189,16 @@ table.res img{width:24px;height:24px;image-rendering:pixelated;vertical-align:mi
   </div>
 </div>
 
+<div id="namegate" class="screen dim hidden">
+  <div class="wrap lvwrap" style="max-width:560px">
+    <h2 class="px">CHOISIS TON PSEUDO</h2>
+    <p class="wait">C'est le nom que les autres joueurs verront. Il est unique : personne d'autre ne peut prendre le même.</p>
+    <div class="who" style="margin-top:14px"><input id="ngName" class="tx" maxlength="14" autocomplete="off" placeholder="Ton pseudo" aria-label="Ton pseudo"></div>
+    <button class="btn gold" id="bNgOk">Valider</button><button class="btn hidden" id="bNgCancel">Annuler</button>
+    <p class="err" id="ngErr"></p>
+    <p class="wait" style="font-size:18px">3 à 14 caractères : lettres, chiffres, espace, - ou _. Il sera retenu sur cet appareil.</p>
+  </div>
+</div>
 <div id="lobby" class="screen dim hidden">
   <div class="wrap lobby">
     <h2 class="px">SALON</h2>
@@ -449,10 +460,11 @@ let mode=null,state='menu',game=null,myId=null,ws=null,lobby=null,isHost=false,p
 let cur=null,prev=null,me=null,SPEED=1,pausedLocal=false,menuOpen=false;
 let nums=[],parts=[],fx=[],texts=[],shake=0,hurtFlash=0;
 const myPos={x:0,y:0,init:false};
-let mapSel='plaine',heroSel='brakk',lastInv='',lvSeq=-1,pickedSeq=-1;
-try{mapSel=localStorage.getItem('valombre_map')||'plaine';if(!VC.MAPS.some(m=>m.id===mapSel))mapSel='plaine';heroSel=localStorage.getItem('valombre_hero')||'brakk';if(!HERO_IDS.includes(heroSel))heroSel='brakk';$('name').value=localStorage.getItem('valombre_name')||'';}catch(e){}
-const myName=()=>($('name').value.trim()||'Héros').slice(0,14);
-function savePrefs(){try{localStorage.setItem('valombre_map',mapSel);localStorage.setItem('valombre_hero',heroSel);localStorage.setItem('valombre_name',$('name').value.trim());}catch(e){}}
+let myNameV='',token='',mapSel='plaine',heroSel='brakk',lastInv='',lvSeq=-1,pickedSeq=-1;
+try{mapSel=localStorage.getItem('valombre_map')||'plaine';if(!VC.MAPS.some(m=>m.id===mapSel))mapSel='plaine';heroSel=localStorage.getItem('valombre_hero')||'brakk';if(!HERO_IDS.includes(heroSel))heroSel='brakk';myNameV=localStorage.getItem('valombre_name')||'';token=localStorage.getItem('valombre_token')||'';}catch(e){}
+if(!/^[a-z0-9]{12,40}$/.test(token)){token=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(36).padStart(2,'0')).join('').replace(/[^a-z0-9]/g,'').slice(0,24);try{localStorage.setItem('valombre_token',token);}catch(e){}}
+const myName=()=>myNameV||'Héros';
+function savePrefs(){try{localStorage.setItem('valombre_map',mapSel);localStorage.setItem('valombre_hero',heroSel);localStorage.setItem('valombre_name',myNameV);}catch(e){}}
 
 /* ---------- snapshots ---------- */
 function decode(s){
@@ -613,7 +625,7 @@ function choose(i){if(!curChoices||!curChoices[i])return;pickedSeq=me.cs;$('leve
 $('choices').addEventListener('click',e=>{const b=e.target.closest('.choice');if(b)choose(+b.dataset.i);});
 
 /* ---------- écrans ---------- */
-function hideAll(){for(const id of['menu','lobby','levelup','pause','over'])$(id).classList.add('hidden');}
+function hideAll(){for(const id of['menu','namegate','lobby','levelup','pause','over'])$(id).classList.add('hidden');}
 function resetView(){cur=prev=me=null;nums=[];parts=[];fx=[];texts=[];shake=0;hurtFlash=0;myPos.init=false;lastInv='';hc={};lvSeq=-1;pickedSeq=-1;curChoices=null;pausedLocal=false;menuOpen=false;}
 function showErr(msg,where='err'){$(where).textContent=msg||'';}
 function buildMenu(){$('heroes').innerHTML=HEROES.map((h,i)=>{let b=null;try{b=JSON.parse(localStorage.getItem('valombre_best_'+h.id)||'null');}catch(e){}
@@ -661,14 +673,15 @@ function connect(then){if(ws&&ws.readyState===1){then();return;}
  ws.onopen=()=>{showErr('');clearInterval(pingTO);pingTO=setInterval(()=>wsSend({t:'ping'}),20000);then();};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(_){return;}onMsg(m);};
  ws.onclose=()=>{clearInterval(pingTO);ws=null;if(mode==='net'&&state!=='menu'){toMenu();showErr('Connexion au serveur perdue.');}};
- ws.onerror=()=>showErr('Impossible de joindre le serveur. Réessaie dans quelques secondes.');}
+ ws.onerror=()=>{showErr('Impossible de joindre le serveur. Réessaie dans quelques secondes.');if(!$('namegate').classList.contains('hidden'))$('ngErr').textContent='Serveur injoignable : réessaie dans quelques secondes.';};}
 function onMsg(m){switch(m.t){
  case 'you':myId=m.id;break;
  case 'lobby':lobby=m;isHost=m.host===myId;if(state==='lobby'||state==='menu'){mode='net';state='lobby';hideAll();showLobby();}break;
  case 'start':mode='net';resetView();state='play';hideAll();$('hud').classList.remove('hidden');$('roomtag').textContent='SALON '+(lobby?lobby.code:'');break;
  case 's':if(state==='play'||state==='over'){if(state==='play')applySnap(m,m.me);}break;
  case 'over':netOver(m);break;
- case 'err':showErr(m.msg,state==='lobby'?'lErr':'err');break;}}
+ case 'claimed':nameOk(m.name);break;
+ case 'err':if(m.nameErr){openNameGate(m.msg);break;}showErr(m.msg,state==='lobby'?'lErr':'err');break;}}
 function showLobby(){if(!lobby)return;$('lobby').classList.remove('hidden');$('lCode').textContent=lobby.code;
  const slots=[];for(let i=0;i<4;i++){const p=lobby.players[i];slots.push(p?`<div class="pl"><img src="${HEROURL[p.hero]}" alt=""><div>${esc(p.name)}${p.id===myId?' (toi)':''}<span class="tag">${p.id===lobby.host?'HÔTE · ':''}${esc(HEROES.find(h=>h.id===p.hero).name.toUpperCase())}</span></div></div>`:'<div class="pl empty">Place libre</div>');}
  $('lPlayers').innerHTML=slots.join('');const mine=lobby.players.find(p=>p.id===myId);
@@ -676,8 +689,8 @@ function showLobby(){if(!lobby)return;$('lobby').classList.remove('hidden');$('l
  $('lMaps').innerHTML=mapButtons(lobby.map||'plaine',!isHost);$('lMapHint').textContent=isHost?'(touche pour changer)':'(choisie par l\'hôte)';
  $('bStart').classList.toggle('hidden',!isHost);$('lWait').classList.toggle('hidden',isHost);}
 $('lHeroes').addEventListener('click',e=>{const b=e.target.closest('.hp');if(!b)return;heroSel=b.dataset.h;savePrefs();wsSend({t:'hero',hero:heroSel});});
-$('bCreate').onclick=()=>{savePrefs();connect(()=>wsSend({t:'create',name:myName(),hero:heroSel,map:mapSel}));};
-$('bJoin').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(c.length!==4){showErr('Le code fait 4 lettres.');return;}savePrefs();connect(()=>wsSend({t:'join',code:c,name:myName(),hero:heroSel}));};
+$('bCreate').onclick=()=>{savePrefs();connect(()=>wsSend({t:'create',name:myName(),token,hero:heroSel,map:mapSel}));};
+$('bJoin').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(c.length!==4){showErr('Le code fait 4 lettres.');return;}savePrefs();connect(()=>wsSend({t:'join',code:c,name:myName(),token,hero:heroSel}));};
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('bJoin').click();});
 $('bStart').onclick=()=>wsSend({t:'start'});
 $('bLeave').onclick=toMenu;
@@ -696,6 +709,17 @@ addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){joy.x=e.clientX
 const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null;};addEventListener('pointerup',endJoy);addEventListener('pointercancel',endJoy);
 $('skull').src=url(SKULL);
 
+/* ---------- pseudo ---------- */
+const NAME_RE=/^[\p{L}\p{N} _-]{3,14}$/u;
+function showWho(){$('whoName').textContent=myName();}
+function openNameGate(err){hideAll();$('namegate').classList.remove('hidden');$('ngName').value=myNameV;$('ngErr').textContent=err||'';$('bNgCancel').classList.toggle('hidden',!myNameV);if(state!=='menu'){state='menu';mode=null;$('hud').classList.add('hidden');}setTimeout(()=>$('ngName').focus(),50);}
+function nameOk(n){myNameV=n;savePrefs();showWho();$('namegate').classList.add('hidden');$('menu').classList.remove('hidden');$('ngErr').textContent='';}
+function submitName(){const n=$('ngName').value.replace(/\s+/g,' ').trim();if(!NAME_RE.test(n)){$('ngErr').textContent='3 à 14 caractères : lettres, chiffres, espace, - ou _.';return;}
+ if(location.protocol==='file:'){nameOk(n);return;}
+ $('ngErr').textContent='Vérification…';connect(()=>wsSend({t:'claim',name:n,token}));}
+$('bNgOk').onclick=submitName;$('ngName').addEventListener('keydown',e=>{if(e.key==='Enter')submitName();});
+$('bNgCancel').onclick=()=>{$('namegate').classList.add('hidden');$('menu').classList.remove('hidden');};
+$('bRename').onclick=()=>openNameGate('');
 /* ---------- cartes ---------- */
 const mapIdx=id=>Math.max(0,VC.MAPS.findIndex(m=>m.id===id));
 function menuMi(){return state==='lobby'&&lobby?mapIdx(lobby.map):mapIdx(mapSel);}
@@ -714,9 +738,10 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());
  render(t);requestAnimationFrame(loop);}
-const VERSION='1.4',VDATE='8 déc. 2026',VNOTE='Carte Cendrenoire · boss toutes les 5 vagues';
+const VERSION='1.5',VDATE='8 déc. 2026',VNOTE='XP commune en équipe · pseudo unique';
 $('ver').textContent='VERSION '+VERSION+' · '+VDATE+' · '+VNOTE;
-buildMenu();requestAnimationFrame(loop);
+buildMenu();showWho();if(!myNameV)openNameGate('');
+requestAnimationFrame(loop);
 }
 </script>
 </body>

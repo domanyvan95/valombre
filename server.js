@@ -39,6 +39,19 @@ function makeCode() {
   return c;
 }
 function send(ws, o) { if (ws.readyState === 1) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); }
+// Pseudos uniques : nom (sans accents ni majuscules) -> jeton secret du joueur qui l'a choisi.
+// Gardé en mémoire tant que le serveur tourne (remis à zéro quand Render le redémarre).
+const NAMES = new Map();
+const nameKey = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+function claimName(c, rawName, rawToken) {
+  const name = String(rawName || '').replace(/\s+/g, ' ').trim(), token = String(rawToken || '');
+  if (!/^[\p{L}\p{N} _-]{3,14}$/u.test(name)) return 'Ton pseudo doit faire 3 à 14 caractères (lettres, chiffres, espace, - ou _).';
+  if (!/^[a-z0-9]{12,40}$/.test(token)) return 'Recharge la page puis réessaie.';
+  const k = nameKey(name), owner = NAMES.get(k);
+  if (owner && owner !== token) return 'Le pseudo « ' + name + ' » est déjà pris. Choisis-en un autre.';
+  for (const [kk, tt] of NAMES) if (tt === token && kk !== k) NAMES.delete(kk);
+  NAMES.set(k, token); c.name = name; c.token = token; return null;
+}
 function cleanName(n) { n = String(n || '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 14); return n || 'Joueur'; }
 function cleanHero(h) { return Core.HERO_IDS.includes(h) ? h : 'brakk'; }
 function cleanMap(m) { return Core.MAPS.some(x => x.id === m) ? m : Core.MAPS[0].id; }
@@ -72,9 +85,11 @@ wss.on('connection', ws => {
     if (!m || typeof m.t !== 'string') return;
     const room = c.room;
     switch (m.t) {
+      case 'claim': { const err = claimName(c, m.name, m.token); send(ws, err ? { t: 'err', msg: err, nameErr: true } : { t: 'claimed', name: c.name }); break; }
       case 'create': {
         if (room) return;
-        c.name = cleanName(m.name); c.hero = cleanHero(m.hero);
+        { const err = claimName(c, m.name, m.token); if (err) { send(ws, { t: 'err', msg: err, nameErr: true }); return; } }
+        c.hero = cleanHero(m.hero);
         const r = { code: makeCode(), map: cleanMap(m.map), clients: [c], host: c.id, state: 'lobby', game: null, speed: 1, paused: false, tick: 0 };
         rooms.set(r.code, r); c.room = r;
         send(ws, { t: 'you', id: c.id }); broadcast(r, lobbyMsg(r));
@@ -86,7 +101,8 @@ wss.on('connection', ws => {
         if (!r) { send(ws, { t: 'err', msg: 'Aucune partie avec ce code.' }); return; }
         if (r.state !== 'lobby') { send(ws, { t: 'err', msg: 'Cette partie a déjà commencé. Attends la fin ou crée la tienne.' }); return; }
         if (r.clients.length >= MAX_PLAYERS) { send(ws, { t: 'err', msg: 'La partie est complète (4 joueurs).' }); return; }
-        c.name = cleanName(m.name); c.hero = cleanHero(m.hero);
+        { const err = claimName(c, m.name, m.token); if (err) { send(ws, { t: 'err', msg: err, nameErr: true }); return; } }
+        c.hero = cleanHero(m.hero);
         r.clients.push(c); c.room = r;
         send(ws, { t: 'you', id: c.id }); broadcast(r, lobbyMsg(r));
         break;

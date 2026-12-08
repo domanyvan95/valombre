@@ -74,11 +74,11 @@ const PICK_IDS = ['chest', 'food', 'magnet', 'heart', 'scroll'];
 const GATES = [{ x: 240, y: IN.y0 + 4, s: 't' }, { x: 240, y: IN.y1 - 6, s: 'b' }, { x: IN.x0 + 6, y: 144, s: 'l' }, { x: IN.x1 - 6, y: 144, s: 'r' }];
 const SPAWN = [[240, 150], [214, 150], [266, 150], [240, 178]];
 const xpFor = l => Math.floor(3 + l * 3 + Math.pow(l, 1.5) * .5);
-const xpMul = p => 1 / (1 + .08 * (p.lvl - 1));
+const xpMul = lvl => 1 / (1 + .08 * (lvl - 1));
 
 function createGame(solo, mapId) {
   const MI = Math.max(0, MAPS.findIndex(m => m.id === mapId)), MAP = MAPS[MI];
-  const G = { solo, map: MAP.id, mi: MI, t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
+  const G = { solo, map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
   let sfxSeen = new Set();
   const EV = o => { if (o.k === 'num') { if (G.nNum >= 60) return; G.nNum++; } if (G.ev.length < 500) G.ev.push(o); };
   const SFX = (s, p) => { const k = s + (p == null ? '' : ':' + p); if (sfxSeen.has(k)) return; sfxSeen.add(k); EV({ k: 'sfx', s, p }); };
@@ -99,13 +99,14 @@ function createGame(solo, mapId) {
     p.magnet = 40 * (1 + .35 * n('aimant')); p.critBase = .05 + .04 * n('trefle'); p.armor = H.armor + n('armure'); p.regen = .4 * n('regen'); p.area = 1 + .1 * n('zone'); }
   const critChance = p => p.critBase + (p.hero === 'orin' ? Math.min(.6, .03 * p.lvl) : 0);
   function addPlayer(id, name, heroId) { const H = HEROES.find(h => h.id === heroId) || HEROES[0], sp = SPAWN[G.players.length % 4];
-    const p = { id, name: String(name || 'Joueur').slice(0, 14), H, hero: H.id, x: sp[0], y: sp[1], hp: 1, lvl: 1, xp: 0, xpNext: xpFor(1), pending: 0, choices: null, chooseT: 0, weapons: {}, passives: {},
+    const p = { id, name: String(name || 'Joueur').slice(0, 14), H, hero: H.id, x: sp[0], y: sp[1], hp: 1, lvl: G.lvl, pending: 0, choices: null, chooseT: 0, weapons: {}, passives: {},
       dir: { x: 1, y: 0 }, face: 1, inv: 0, critBuff: 0, hits: 0, tempW: [], moving: false, evoDone: false, mx: 0, my: 0, down: false, rev: 0, kills: 0 };
     computeStats(p); p.hp = p.maxHp; p.weapons[H.weapon] = { lvl: 1, t: 0 }; G.players.push(p); return p; }
   function removePlayer(id) { G.players = G.players.filter(p => p.id !== id); }
   function setInput(id, mx, my) { const p = find(id); if (!p) return; mx = +mx || 0; my = +my || 0; const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; } p.mx = mx; p.my = my; }
   function heal(p, n, quiet) { const b = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); if (!quiet && p.hp > b) { EV({ k: 'num', x: R(p.x), y: R(p.y - 14), v: R(p.hp - b), c: 3 }); SFX('heal', p.id); } }
-  function gainXP(p, v) { p.xp += v * xpMul(p); while (p.xp >= p.xpNext) { p.xp -= p.xpNext; p.lvl++; p.xpNext = xpFor(p.lvl); p.pending++; } }
+  // XP commune à toute l'équipe : un seul niveau, chaque montée de niveau donne un choix à chaque joueur
+  function teamXP(v) { G.xp += v * xpMul(G.lvl); while (G.xp >= G.xpNext) { G.xp -= G.xpNext; G.lvl++; G.xpNext = xpFor(G.lvl); for (const q of G.players) { q.lvl = G.lvl; q.pending++; } } }
   function hurtPlayer(p, d) { if (p.inv > 0 || p.down || (p.choices && !G.solo)) return;
     if (p.hero === 'kaia' && Math.random() < .15) { p.inv = .3; p.critBuff = 1.5; EV({ k: 'text', x: R(p.x), y: R(p.y - 16), s: 'ESQUIVE', c: '#c894f0' }); SFX('dodge', p.id); return; }
     if (p.hero === 'brakk') { d *= .8; if (++p.hits >= 6) { p.hits = 0; shockwave(p); } }
@@ -172,7 +173,7 @@ function createGame(solo, mapId) {
     if (o.kb) { const fx0 = o.fx ?? p.x, fy0 = o.fy ?? p.y; const dx = e.x - fx0, dy = e.y - fy0, l = Math.hypot(dx, dy) || 1; e.kbx += dx / l * o.kb * e.kbRes; e.kby += dy / l * o.kb * e.kbRes; }
     EV({ k: 'num', x: R(e.x), y: R(e.y - e.h * e.sc / 2), v: R(d), c: crit ? 1 : 0 }); SFX('hit'); if (e.hp <= 0) kill(e, p); }
   function kill(e, p) { e.dead = true; G.kills++; p.kills++; EV({ k: 'puff', x: R(e.x), y: R(e.y), c: e.col, n: e.boss ? 40 : 7 });
-    const xp = e.boss ? 100 : e.xp; for (const q of G.players) if (!q.down) gainXP(q, xp); EV({ k: 'xp', x: R(e.x), y: R(e.y), n: Math.min(6, 1 + xp) }); SFX('gem');
+    const xp = e.boss ? 100 : e.xp; teamXP(xp); EV({ k: 'xp', x: R(e.x), y: R(e.y), n: Math.min(6, 1 + xp) }); SFX('gem');
     if (e.boss) { G.pickups.push({ x: e.x, y: e.y, t: 'chest' }); G.boss = null; SFX('boom'); EV({ k: 'shake', v: 8 }); vacuum(); return; }
     const r = Math.random(), dp = t => { if (G.pickups.length < 40) G.pickups.push({ x: e.x, y: e.y, t, life: 20 }); };
     if (r < .03) dp('heart'); else if (r < .04) dp('food'); else if (r < .06) dp('scroll'); else if (r < .064) dp('magnet');
@@ -282,9 +283,9 @@ function createGame(solo, mapId) {
       if (Math.hypot(tp.x - k.x, tp.y - k.y) < 12) { k.dead = true; const p = tp;
         if (k.t === 'food') { heal(p, 30); EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: '+30 PV', c: '#7cf08a' }); }
         else if (k.t === 'heart') heal(p, 12);
-        else if (k.t === 'scroll') { gainXP(p, 6 + p.lvl * 3); EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: '+XP', c: '#8ac0ff' }); SFX('heal', p.id); }
+        else if (k.t === 'scroll') { teamXP(6 + G.lvl * 3); EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: '+XP', c: '#8ac0ff' }); SFX('heal', p.id); }
         else if (k.t === 'magnet') { for (const q of G.pickups) q.mag = true; EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: 'AIMANT', c: '#ff9a9a' }); SFX('heal', p.id); }
-        else if (k.t === 'chest') { heal(p, p.maxHp * .25); p.pending++; EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: 'TRÉSOR !', c: '#e8c547' }); } }
+        else if (k.t === 'chest') { for (const q of G.players) { if (!q.down) heal(q, q.maxHp * .25); q.pending++; } EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: G.players.length > 1 ? 'TRÉSOR POUR TOUS !' : 'TRÉSOR !', c: '#e8c547' }); } }
       else if (k.life !== undefined && (k.life -= dt) <= 0) k.dead = true; }
     G.pickups = G.pickups.filter(k => !k.dead);
 
@@ -308,7 +309,7 @@ function createGame(solo, mapId) {
     s.V = G.ev; G.ev = []; G.nNum = 0; return s;
   }
   function meState(id) { const p = find(id); if (!p) return null;
-    return { id, lvl: p.lvl, xp: Math.floor(p.xp / p.xpNext * 100), xm: Math.round(xpMul(p) * 100) / 100, sp: p.speed, kills: p.kills,
+    return { id, lvl: G.lvl, xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed, kills: p.kills,
       w: Object.entries(p.weapons).map(([k, w]) => [k, w.lvl, w.evo ? 1 : 0]), ps: Object.entries(p.passives), ch: p.choices, cs: p.cs || 0, ct: p.choices ? Math.ceil(p.chooseT) : 0 }; }
 
   return { G, addPlayer, removePlayer, setInput, choose, update, snapshot, meState };
