@@ -71,7 +71,7 @@ function leave(c) {
 }
 function startGame(room) {
   room.game = Core.createGame(false, room.map);
-  for (const c of room.clients) room.game.addPlayer(c.id, c.name, c.hero);
+  for (const c of room.clients) room.game.addPlayer(c.id, c.name, c.hero, c.meta);
   room.state = 'play'; room.paused = false; room.speed = 1; room.tick = 0;
   broadcast(room, { t: 'start' });
 }
@@ -89,7 +89,7 @@ wss.on('connection', ws => {
       case 'create': {
         if (room) return;
         { const err = claimName(c, m.name, m.token); if (err) { send(ws, { t: 'err', msg: err, nameErr: true }); return; } }
-        c.hero = cleanHero(m.hero);
+        c.hero = cleanHero(m.hero); c.meta = Core.cleanMeta(m.meta);
         const r = { code: makeCode(), map: cleanMap(m.map), clients: [c], host: c.id, state: 'lobby', game: null, speed: 1, paused: false, tick: 0 };
         rooms.set(r.code, r); c.room = r;
         send(ws, { t: 'you', id: c.id }); broadcast(r, lobbyMsg(r));
@@ -102,7 +102,7 @@ wss.on('connection', ws => {
         if (r.state !== 'lobby') { send(ws, { t: 'err', msg: 'Cette partie a déjà commencé. Attends la fin ou crée la tienne.' }); return; }
         if (r.clients.length >= MAX_PLAYERS) { send(ws, { t: 'err', msg: 'La partie est complète (4 joueurs).' }); return; }
         { const err = claimName(c, m.name, m.token); if (err) { send(ws, { t: 'err', msg: err, nameErr: true }); return; } }
-        c.hero = cleanHero(m.hero);
+        c.hero = cleanHero(m.hero); c.meta = Core.cleanMeta(m.meta);
         r.clients.push(c); c.room = r;
         send(ws, { t: 'you', id: c.id }); broadcast(r, lobbyMsg(r));
         break;
@@ -112,6 +112,7 @@ wss.on('connection', ws => {
       case 'start': if (room && room.host === c.id && room.state === 'lobby') startGame(room); break;
       case 'in': if (room && room.game) room.game.setInput(c.id, m.x, m.y); break;
       case 'pick': if (room && room.game) room.game.choose(c.id, m.i | 0); break;
+      case 'reroll': if (room && room.game) room.game.reroll(c.id); break;
       case 'speed': if (room && room.host === c.id && SPEEDS.includes(m.v)) room.speed = m.v; break;
       case 'pause': if (room && room.host === c.id && room.state === 'play') room.paused = !!m.v; break;
       case 'dash': if (room && room.game) room.game.dash(c.id); break;
@@ -158,7 +159,7 @@ setInterval(() => {
     }
     if (g.G.over) {
       const G = g.G;
-      broadcast(room, { t: 'over', win: G.win ? 1 : 0, world: Core.WORLDS[G.wi].name, zone: G.zone, time: Math.floor(G.t), wave: Math.max(1, G.wave), kills: G.kills, players: G.players.map(p => ({ name: p.name, hero: p.hero, kills: p.kills, lvl: p.lvl })) });
+      broadcast(room, { t: 'over', gold: G.gold, win: G.win ? 1 : 0, world: Core.WORLDS[G.wi].name, zone: G.zone, time: Math.floor(G.t), wave: Math.max(1, G.wave), kills: G.kills, players: G.players.map(p => ({ name: p.name, hero: p.hero, kills: p.kills, lvl: p.lvl })) });
       room.state = 'lobby'; room.game = null;
       for (const x of [...room.clients]) if (x.gone) { leave(x); if (wss.clientsInfo) wss.clientsInfo.delete(x); }
       if (!rooms.has(room.code)) continue;

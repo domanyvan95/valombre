@@ -16,18 +16,39 @@ const HEROES = [
     passive: 'Œil de faucon : +3 % de critique par niveau (max 60 %) et portée qui grandit à chaque niveau.' },
   { id: 'nyx', name: 'Nyx', title: "L'Invocatrice", role: 'Soutien · invocations', color: '#6ff0ff', hp: 85, speed: 66, dmg: 0.95, armor: 0, weapon: 'wisp', stars: { PV: 2, Vitesse: 3, 'Dégâts': 2 },
     passive: "Lien d'âme : chaque ennemi tué peut invoquer un follet temporaire (10 s) qui lui rend 2 PV." },
+  { id: 'aldric', name: 'Aldric', title: 'Le Paladin', role: 'Soigneur · corps à corps', color: '#ffe08a', hp: 130, speed: 58, dmg: 1, armor: 1, weapon: 'hammer', stars: { PV: 4, Vitesse: 3, 'Dégâts': 3 },
+    passive: 'Aura de foi : lui et ses alliés proches régénèrent 1 PV par seconde.', unlock: { world: 'w1', price: 500 } },
+  { id: 'ysolde', name: 'Ysolde', title: 'La Mage de glace', role: 'Contrôle · à distance', color: '#9ad8ff', hp: 80, speed: 64, dmg: 1.1, armor: 0, weapon: 'frost', stars: { PV: 2, Vitesse: 3, 'Dégâts': 4 },
+    passive: 'Cœur de glace : les ennemis ralentis subissent +25 % de dégâts.', unlock: { world: 'w2', price: 500 } },
 ];
 const HERO_IDS = HEROES.map(h => h.id);
 const WEAPONS = {
-  shield: { name: 'Bouclier tournant', lv: ['Un bouclier tourne autour de toi.', '+1 bouclier.', 'Plus de dégâts, rayon plus large.', '+1 bouclier.', 'Plus de dégâts, rotation plus rapide.'], evo: "Tourbillon d'acier", evoD: '6 boucliers géants, rotation rapide et recul massif.' },
-  dagger: { name: 'Double dague', lv: ["Lance 2 dagues vers l'ennemi le plus proche.", 'Plus de dégâts, cadence accrue.', '+1 dague.', 'Les dagues transpercent un ennemi.', '+1 dague, cadence accrue.'], evo: 'Danse des lames', evoD: 'Des dagues dans les 8 directions, qui traversent tout.' },
-  arrow: { name: 'Flèche runique', lv: ["Tire sur l'ennemi le plus proche, traverse 2 cibles.", 'Plus de dégâts.', '+1 flèche, +1 traversée.', 'Plus de dégâts, cadence accrue.', '+1 flèche, +1 traversée.'], evo: 'Pluie runique', evoD: '5 flèches perçantes et une pluie de flèches continue.' },
-  wisp: { name: 'Esprit follet', lv: ['Deux follets tournent et tirent sur les ennemis.', 'Plus de dégâts, cadence accrue.', '+1 follet.', 'Plus de dégâts, cadence accrue.', '+1 follet.'], evo: 'Armée spectrale', evoD: '7 follets dont les tirs traversent 3 ennemis.' },
-  fire: { name: 'Boule de feu', lv: ['Lance une boule de feu qui explose.', 'Plus de dégâts.', '+1 boule, explosion plus large.', 'Plus de dégâts.', '+1 boule.'] },
-  bolt: { name: 'Foudre', lv: ['La foudre frappe 2 ennemis au hasard.', '+1 éclair, plus de dégâts.', '+1 éclair.', '+1 éclair, plus de dégâts.', '+1 éclair, cadence accrue.'] },
-  aura: { name: 'Aura sacrée', lv: ['Une aura blesse les ennemis proches.', 'Aura plus large.', 'Plus de dégâts.', 'Aura plus large.', 'Plus de dégâts, aura plus large.'] },
-  axe: { name: 'Hache tournoyante', lv: ['Lance une hache en cloche qui traverse tout.', '+1 hache.', 'Plus de dégâts.', '+1 hache.', 'Plus de dégâts, cadence accrue.'] },
+  shield: { name: 'Bouclier tournant', lv: ['Un bouclier tourne autour de toi.', '+1 bouclier.', 'Plus de dégâts, rayon plus large.', '+1 bouclier.', 'Plus de dégâts, rotation plus rapide.'], evo: "Tourbillon d'acier", evoD: '6 boucliers géants, rotation rapide et recul massif.' , combo: 'armure' },
+  dagger: { name: 'Double dague', lv: ["Lance 2 dagues vers l'ennemi le plus proche.", 'Plus de dégâts, cadence accrue.', '+1 dague.', 'Les dagues transpercent un ennemi.', '+1 dague, cadence accrue.'], evo: 'Danse des lames', evoD: 'Des dagues dans les 8 directions, qui traversent tout.' , combo: 'bottes' },
+  arrow: { name: 'Flèche runique', lv: ["Tire sur l'ennemi le plus proche, traverse 2 cibles.", 'Plus de dégâts.', '+1 flèche, +1 traversée.', 'Plus de dégâts, cadence accrue.', '+1 flèche, +1 traversée.'], evo: 'Pluie runique', evoD: '5 flèches perçantes et une pluie de flèches continue.' , combo: 'trefle' },
+  wisp: { name: 'Esprit follet', lv: ['Deux follets tournent et tirent sur les ennemis.', 'Plus de dégâts, cadence accrue.', '+1 follet.', 'Plus de dégâts, cadence accrue.', '+1 follet.'], evo: 'Armée spectrale', evoD: '7 follets dont les tirs traversent 3 ennemis.' , combo: 'aimant' },
+  fire: { name: 'Boule de feu', lv: ['Lance une boule de feu qui explose.', 'Plus de dégâts.', '+1 boule, explosion plus large.', 'Plus de dégâts.', '+1 boule.'], evo: 'Météore', evoD: 'Boules de feu géantes : +2 boules et explosions immenses.', combo: 'zone' },
+  bolt: { name: 'Foudre', lv: ['La foudre frappe 2 ennemis au hasard.', '+1 éclair, plus de dégâts.', '+1 éclair.', '+1 éclair, plus de dégâts.', '+1 éclair, cadence accrue.'], evo: 'Tempête', evoD: 'Deux fois plus d’éclairs, plus forts et plus fréquents.', combo: 'sablier' },
+  aura: { name: 'Aura sacrée', lv: ['Une aura blesse les ennemis proches.', 'Aura plus large.', 'Plus de dégâts.', 'Aura plus large.', 'Plus de dégâts, aura plus large.'], evo: 'Sanctuaire', evoD: 'Aura immense et brûlante qui te soigne.', combo: 'regen' },
+  axe: { name: 'Hache tournoyante', lv: ['Lance une hache en cloche qui traverse tout.', '+1 hache.', 'Plus de dégâts.', '+1 hache.', 'Plus de dégâts, cadence accrue.'], evo: 'Hache du Titan', evoD: 'Haches géantes, deux fois plus nombreuses.', combo: 'force' },
+  hammer: { name: 'Marteau sacré', lv: ['Une onde sacrée frappe autour de toi et soigne les alliés proches.', 'Plus de dégâts.', 'Onde plus large, plus de soin.', 'Cadence accrue.', 'Plus de dégâts et de soin.'], evo: 'Jugement divin', evoD: 'Ondes immenses, gros soins et foudre sacrée sur 3 ennemis.', combo: 'coeur' },
+  frost: { name: 'Éclat de givre', lv: ["Tire un éclat qui blesse et ralentit l'ennemi le plus proche.", 'Plus de dégâts.', '+1 éclat.', 'Les éclats traversent un ennemi.', '+1 éclat, cadence accrue.'], evo: 'Blizzard', evoD: 'Tempête de neige autour de toi : ralentit et blesse tout.', combo: 'sablier' },
 };
+// Boutique : améliorations permanentes achetées avec l'or
+const SHOP = {
+  hp: { name: 'Vitalité', d: '+10 PV max', max: 5, cost: [50, 100, 180, 280, 400] },
+  dmg: { name: 'Puissance', d: '+5 % de dégâts', max: 5, cost: [60, 120, 200, 300, 450] },
+  spd: { name: 'Agilité', d: '+3 % de vitesse', max: 5, cost: [40, 80, 140, 220, 320] },
+  regen: { name: 'Régénération', d: '+0,15 PV par seconde', max: 3, cost: [100, 200, 350] },
+  magnet: { name: 'Attraction', d: '+15 % de rayon de ramassage', max: 3, cost: [40, 90, 160] },
+  crit: { name: 'Précision', d: '+2 % de coups critiques', max: 5, cost: [60, 120, 200, 300, 420] },
+  armor: { name: 'Endurance', d: '+1 armure', max: 3, cost: [150, 300, 500] },
+  xp: { name: 'Sagesse', d: "+5 % d'expérience", max: 5, cost: [80, 160, 260, 380, 520] },
+  gold: { name: 'Fortune', d: "+10 % d'or gagné", max: 5, cost: [60, 120, 200, 300, 420] },
+  reroll: { name: 'Relance', d: '+1 relance des choix par partie', max: 3, cost: [120, 240, 400] },
+  revive: { name: 'Seconde chance', d: 'Te relever seul une fois par partie', max: 1, cost: [600] },
+};
+function cleanMeta(m) { const o = {}; for (const k in SHOP) { const v = Math.floor(+(m && m[k]) || 0); o[k] = Math.max(0, Math.min(SHOP[k].max, v)); } return o; }
 const PASSIVES = {
   coeur: { name: 'Cœur de chêne', d: '+20 PV max et soigne 20 PV.' },
   force: { name: 'Pierre de force', d: '+10 % de dégâts.' },
@@ -94,8 +115,8 @@ const WORLDS = [
 const WAVES_PER_ZONE = 10, LAST_WAVE = 30;
 const worldOf = id => { const i = WORLDS.findIndex(w => w.id === id); if (i >= 0) return i; if (id === 'cendre') return 1; return 0; };
 const EPROJ_IDS = ['orb', 'fire', 'rock'];
-const PROJ_IDS = ['dagger', 'arrow', 'bolt', 'fire', 'axe'];
-const PICK_IDS = ['chest', 'food', 'magnet', 'heart', 'scroll'];
+const PROJ_IDS = ['dagger', 'arrow', 'bolt', 'fire', 'axe', 'ice'];
+const PICK_IDS = ['chest', 'food', 'magnet', 'heart', 'scroll', 'gold'];
 const GATES = [{ x: 240, y: IN.y0 + 4, s: 't' }, { x: 240, y: IN.y1 - 6, s: 'b' }, { x: IN.x0 + 6, y: 144, s: 'l' }, { x: IN.x1 - 6, y: 144, s: 'r' }];
 const SPAWN = [[240, 150], [214, 150], [266, 150], [240, 178]];
 const xpFor = l => Math.floor(3 + l * 3 + Math.pow(l, 1.5) * .5);
@@ -103,7 +124,7 @@ const xpMul = lvl => 1 / (1 + .08 * (lvl - 1));
 
 function createGame(solo, worldId) {
   const WI = worldOf(worldId), WORLD = WORLDS[WI]; let MI = WORLD.zones[0], MAP = MAPS[MI];
-  const G = { solo, world: WORLD.id, wi: WI, zone: 0, zoneStart: 0, transT: 0, gateBoss: null, finalBoss: null, win: false, warns: [], map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
+  const G = { solo, gold: 0, world: WORLD.id, wi: WI, zone: 0, zoneStart: 0, transT: 0, gateBoss: null, finalBoss: null, win: false, warns: [], map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
   let sfxSeen = new Set();
   const EV = o => { if (o.k === 'num') { if (G.nNum >= 60) return; G.nNum++; } if (G.ev.length < 500) G.ev.push(o); };
   const SFX = (s, p) => { const k = s + (p == null ? '' : ':' + p); if (sfxSeen.has(k)) return; sfxSeen.add(k); EV({ k: 'sfx', s, p }); };
@@ -121,11 +142,14 @@ function createGame(solo, worldId) {
   /* ---------- joueurs ---------- */
   function computeStats(p) { const P = p.passives, n = k => P[k] || 0, H = p.H;
     p.maxHp = H.hp + 20 * n('coeur'); p.dmgMul = H.dmg * (1 + .1 * n('force')); p.speed = H.speed * (1 + .08 * n('bottes')); p.cdMul = Math.pow(.93, n('sablier'));
-    p.magnet = 40 * (1 + .35 * n('aimant')); p.critBase = .05 + .04 * n('trefle'); p.armor = H.armor + n('armure'); p.regen = .4 * n('regen'); p.area = 1 + .1 * n('zone'); }
+    p.magnet = 40 * (1 + .35 * n('aimant')); p.critBase = .05 + .04 * n('trefle'); p.armor = H.armor + n('armure'); p.regen = .4 * n('regen'); p.area = 1 + .1 * n('zone');
+    const M = p.meta || {}; p.maxHp += 10 * (M.hp || 0); p.dmgMul *= 1 + .05 * (M.dmg || 0); p.speed *= 1 + .03 * (M.spd || 0); p.regen += .15 * (M.regen || 0);
+    p.magnet *= 1 + .15 * (M.magnet || 0); p.critBase += .02 * (M.crit || 0); p.armor += M.armor || 0; }
   const critChance = p => p.critBase + (p.hero === 'orin' ? Math.min(.6, .03 * p.lvl) : 0);
-  function addPlayer(id, name, heroId) { const H = HEROES.find(h => h.id === heroId) || HEROES[0], sp = SPAWN[G.players.length % 4];
+  function addPlayer(id, name, heroId, meta) { const H = HEROES.find(h => h.id === heroId) || HEROES[0], sp = SPAWN[G.players.length % 4];
     const p = { id, name: String(name || 'Joueur').slice(0, 14), H, hero: H.id, x: sp[0], y: sp[1], hp: 1, lvl: G.lvl, pending: 0, choices: null, chooseT: 0, weapons: {}, passives: {},
-      dir: { x: 1, y: 0 }, face: 1, inv: 0, critBuff: 0, hits: 0, tempW: [], moving: false, evoDone: false, mx: 0, my: 0, dashCd: 0, dashT: 0, ddx: 0, ddy: 0, afk: false, down: false, rev: 0, kills: 0 };
+      dir: { x: 1, y: 0 }, face: 1, inv: 0, critBuff: 0, hits: 0, tempW: [], moving: false, evoDone: false, mx: 0, my: 0, dashCd: 0, dashT: 0, ddx: 0, ddy: 0, afk: false, down: false, rev: 0, kills: 0, meta: cleanMeta(meta) };
+    p.rerolls = p.meta.reroll; p.revives = p.meta.revive;
     computeStats(p); p.hp = p.maxHp; p.weapons[H.weapon] = { lvl: 1, t: 0 }; G.players.push(p); return p; }
   function removePlayer(id) { G.players = G.players.filter(p => p.id !== id); }
   function dash(id) { const p = find(id); if (!p || p.down || p.afk || p.dashCd > 0 || (p.choices && !G.solo)) return;
@@ -137,11 +161,12 @@ function createGame(solo, worldId) {
   function setInput(id, mx, my) { const p = find(id); if (!p) return; mx = +mx || 0; my = +my || 0; const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; } p.mx = mx; p.my = my; }
   function heal(p, n, quiet) { const b = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); if (!quiet && p.hp > b) { EV({ k: 'num', x: R(p.x), y: R(p.y - 14), v: R(p.hp - b), c: 3 }); SFX('heal', p.id); } }
   // XP commune à toute l'équipe : un seul niveau, chaque montée de niveau donne un choix à chaque joueur
-  function teamXP(v) { G.xp += v * xpMul(G.lvl); while (G.xp >= G.xpNext) { G.xp -= G.xpNext; G.lvl++; G.xpNext = xpFor(G.lvl); for (const q of G.players) { q.lvl = G.lvl; q.pending++; } } }
+  function teamXP(v) { const xb = G.players.length ? 1 + .05 * G.players.reduce((a, q) => a + (q.meta.xp || 0), 0) / G.players.length : 1; G.xp += v * xb * xpMul(G.lvl); while (G.xp >= G.xpNext) { G.xp -= G.xpNext; G.lvl++; G.xpNext = xpFor(G.lvl); for (const q of G.players) { q.lvl = G.lvl; q.pending++; } } }
   function hurtPlayer(p, d) { if (p.inv > 0 || p.down || p.afk || p.dashT > 0 || (p.choices && !G.solo)) return;
     if (p.hero === 'kaia' && Math.random() < .15) { p.inv = .3; p.critBuff = 1.5; EV({ k: 'text', x: R(p.x), y: R(p.y - 16), s: 'ESQUIVE', c: '#c894f0' }); SFX('dodge', p.id); return; }
     if (p.hero === 'brakk') { d *= .8; if (++p.hits >= 6) { p.hits = 0; shockwave(p); } }
     d = Math.max(1, d - p.armor); p.hp -= d; p.inv = .5; EV({ k: 'hurt', p: p.id }); EV({ k: 'num', x: R(p.x), y: R(p.y - 14), v: R(d), c: 2 }); SFX('hurt', p.id);
+    if (p.hp <= 0 && p.revives > 0) { p.revives--; p.hp = p.maxHp * .5; p.inv = 2.5; EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: 'SECONDE CHANCE !', c: '#7cf08a' }); SFX('heal', p.id); return; }
     if (p.hp <= 0) { p.hp = 0; p.down = true; p.rev = 0; p.choices = null; EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: 'À TERRE !', c: '#ff5a4a' }); SFX('down'); } }
   function shockwave(p) { const Rr = 64 * p.area; EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: R(Rr), l: .35, c: '#e8c547' });
     query(p.x, p.y, Rr + 26, e => { if (d2(e, p.x, p.y) < (Rr + e.r) ** 2) hit(e, 22, { kb: 260, fx: p.x, fy: p.y }, p); }); SFX('boom'); EV({ k: 'shake', v: 4 }); }
@@ -226,17 +251,18 @@ function createGame(solo, worldId) {
 
 
   function hit(e, base, o, p) { if (e.dead) return; const crit = p.critBuff > 0 || Math.random() < critChance(p);
-    const d = base * p.dmgMul * (.9 + Math.random() * .2) * (crit ? 2 : 1); e.hp -= d; e.flash = .08;
+    const d = base * p.dmgMul * (.9 + Math.random() * .2) * (crit ? 2 : 1) * (p.hero === 'ysolde' && e.slow > 0 ? 1.25 : 1); e.hp -= d; e.flash = .08;
     if (o.kb) { const fx0 = o.fx ?? p.x, fy0 = o.fy ?? p.y; const dx = e.x - fx0, dy = e.y - fy0, l = Math.hypot(dx, dy) || 1; e.kbx += dx / l * o.kb * e.kbRes; e.kby += dy / l * o.kb * e.kbRes; }
     EV({ k: 'num', x: R(e.x), y: R(e.y - e.h * e.sc / 2), v: R(d), c: crit ? 1 : 0 }); SFX('hit'); if (e.hp <= 0) kill(e, p); }
   function kill(e, p) { e.dead = true; G.kills++; p.kills++; EV({ k: 'puff', x: R(e.x), y: R(e.y), c: e.col, n: e.boss ? 40 : 7 });
     const xp = e.boss ? 100 : e.xp; teamXP(xp); EV({ k: 'xp', x: R(e.x), y: R(e.y), n: Math.min(6, 1 + xp) }); SFX('gem');
     if (e.final) { G.boss = null; G.finalBoss = null; G.win = true; G.over = true; SFX('level'); EV({ k: 'shake', v: 12 }); EV({ k: 'banner', a: 'VICTOIRE !', b: WORLD.name + ' terminé !' }); return; }
-    if (e.boss) { G.pickups.push({ x: e.x, y: e.y, t: 'chest' }); if (G.boss === e) G.boss = null; SFX('boom'); EV({ k: 'shake', v: 8 }); vacuum();
+    if (e.boss) { G.pickups.push({ x: e.x, y: e.y, t: 'chest' }); for (let i = 0; i < 6; i++) G.pickups.push({ x: e.x + rnd(-26, 26), y: e.y + rnd(-20, 20), t: 'gold', v: 8 }); if (G.boss === e) G.boss = null; SFX('boom'); EV({ k: 'shake', v: 8 }); vacuum();
       if (e === G.gateBoss) { G.gateBoss = null; G.transT = 5; EV({ k: 'banner', a: 'ZONE TERMINÉE !', b: 'En route vers : ' + MAPS[WORLD.zones[G.zone + 1]].name }); }
       return; }
     const r = Math.random(), dp = t => { if (G.pickups.length < 40) G.pickups.push({ x: e.x, y: e.y, t, life: 20 }); };
     if (r < .03) dp('heart'); else if (r < .04) dp('food'); else if (r < .06) dp('scroll'); else if (r < .064) dp('magnet');
+    else if (r < .29 && G.pickups.length < 60) G.pickups.push({ x: e.x + rnd(-4, 4), y: e.y + rnd(-4, 4), t: 'gold', v: Math.max(1, Math.round(e.xp / 2)), life: 20 });
     if (p.hero === 'nyx' && Math.random() < .15 && p.tempW.length < 8 && !p.down) { p.tempW.push({ life: 10 }); heal(p, 2, true); } }
   function vacuum() { for (const k of G.pickups) { k.mag = true; k.life = undefined; } EV({ k: 'banner', a: 'BOSS VAINCU !', b: 'Tout le butin est récupéré' }); }
 
@@ -266,27 +292,39 @@ function createGame(solo, worldId) {
       w.a = (w.a || 0) + 1.6 * dt; w.ts = w.ts || []; w.pos = []; const all = n + p.tempW.length;
       for (let i = 0; i < all; i++) { const a = w.a + i * TAU / all, rad = 20 + (i % 2) * 5, x = p.x + Math.cos(a) * rad, y = p.y + Math.sin(a) * rad * .8 - 4; w.pos.push([x, y, i >= n]);
         w.ts[i] = (w.ts[i] ?? rnd(cd)) - dt; if (w.ts[i] <= 0) { const e = nearest(x, y, 150); if (e) { w.ts[i] = cd; const g = Math.atan2(e.y - y, e.x - x); G.projs.push({ owner: p, x, y, vx: Math.cos(g) * 210, vy: Math.sin(g) * 210, dmg, pierce: ev ? 3 : 1, life: .8, img: 'bolt', r: 3, kb: 20, hit: new Set(), rot: 0 }); } else w.ts[i] = .2; } } },
-    fire(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl; w.t = [2.2, 2, 1.9, 1.7, 1.5][L - 1] * p.cdMul; const n = [1, 1, 2, 2, 3][L - 1], dmg = [16, 21, 21, 28, 30][L - 1], Rr = [24, 24, 30, 32, 34][L - 1] * p.area;
+    fire(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? 1.4 : [2.2, 2, 1.9, 1.7, 1.5][L - 1]) * p.cdMul; const n = ev ? 5 : [1, 1, 2, 2, 3][L - 1], dmg = ev ? 45 : [16, 21, 21, 28, 30][L - 1], Rr = (ev ? 52 : [24, 24, 30, 32, 34][L - 1]) * p.area;
       for (let i = 0; i < n; i++) { const e = randomEnemy(); if (!e) { w.t = .3; break; } const a = Math.atan2(e.y - p.y, e.x - p.x); shoot(p, { vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, dmg, explode: Rr, life: 1.4, img: 'fire', r: 5 }); } },
-    bolt(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl; w.t = [2, 1.9, 1.8, 1.7, 1.4][L - 1] * p.cdMul; const n = L + 1, dmg = [14, 19, 19, 25, 25][L - 1]; let any = false;
+    bolt(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? .9 : [2, 1.9, 1.8, 1.7, 1.4][L - 1]) * p.cdMul; const n = ev ? 12 : L + 1, dmg = ev ? 34 : [14, 19, 19, 25, 25][L - 1]; let any = false;
       for (let i = 0; i < n; i++) { const e = randomEnemy(); if (!e) break; any = true; EV({ k: 'fx', f: 'bolt', x: R(e.x), y: R(e.y), l: .16 }); aoe(e.x, e.y, 12 * p.area, dmg, 30, p); } if (any) SFX('zap'); else w.t = .3; },
-    aura(p, w, dt) { const L = w.lvl; w.r = [30, 36, 36, 44, 52][L - 1] * p.area; w.t -= dt; if (w.t > 0) return; w.t = .5; const dmg = [3, 3, 5, 5, 8][L - 1];
+    aura(p, w, dt) { const L = w.lvl, ev = w.evo; w.r = (ev ? 72 : [30, 36, 36, 44, 52][L - 1]) * p.area; w.t -= dt; if (w.t > 0) return; w.t = .5; const dmg = ev ? 13 : [3, 3, 5, 5, 8][L - 1]; if (ev) heal(p, 1, true);
       query(p.x, p.y, w.r + 26, e => { if (d2(e, p.x, p.y) < (w.r + e.r) ** 2) hit(e, dmg, { kb: 22 }, p); }); },
-    axe(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl; w.t = [1.6, 1.6, 1.5, 1.5, 1.25][L - 1] * p.cdMul; const n = [1, 2, 2, 3, 3][L - 1], dmg = [18, 18, 26, 26, 36][L - 1];
-      for (let i = 0; i < n; i++) shoot(p, { vx: p.face * 30 + rnd(-80, 80), vy: -230 - rnd(50), grav: 440, dmg, pierce: 99, life: 1.8, img: 'axe', r: 6, spin: 13 * p.face, kb: 60 }); },
+    axe(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? 1 : [1.6, 1.6, 1.5, 1.5, 1.25][L - 1]) * p.cdMul; const n = ev ? 6 : [1, 2, 2, 3, 3][L - 1], dmg = ev ? 50 : [18, 18, 26, 26, 36][L - 1];
+      for (let i = 0; i < n; i++) shoot(p, { vx: p.face * 30 + rnd(-90, 90), vy: -230 - rnd(50), grav: 440, dmg, pierce: 99, life: 1.8, img: 'axe', r: ev ? 10 : 6, big: ev ? 1 : 0, spin: 13 * p.face, kb: 60 }); },
+    hammer(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? 1.1 : [1.8, 1.8, 1.7, 1.4, 1.3][L - 1]) * p.cdMul;
+      const Rr = (ev ? 78 : [40, 40, 48, 48, 54][L - 1]) * p.area, dmg = ev ? 34 : [12, 16, 16, 20, 24][L - 1], hl = ev ? 8 : [3, 3, 4, 4, 5][L - 1];
+      EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: R(Rr), l: .3, c: '#ffe08a' }); aoe(p.x, p.y, Rr, dmg, 110, p);
+      for (const q of G.players) if (!q.down && !q.afk && Math.hypot(q.x - p.x, q.y - p.y) < Rr + 20) heal(q, hl, true);
+      if (ev) { for (let i = 0; i < 3; i++) { const e = randomEnemy(); if (e) { EV({ k: 'fx', f: 'bolt', x: R(e.x), y: R(e.y), l: .16 }); aoe(e.x, e.y, 14, dmg * .8, 30, p); } } SFX('zap'); } },
+    frost(p, w, dt) { const L = w.lvl, ev = w.evo;
+      if (ev) { w.r = 70 * p.area; w.tk = (w.tk || 0) - dt; if (w.tk <= 0) { w.tk = .4; query(p.x, p.y, w.r + 26, e => { if (d2(e, p.x, p.y) < (w.r + e.r) ** 2) { e.slow = Math.max(e.slow || 0, 1.2); hit(e, 6, {}, p); } }); } }
+      w.t -= dt; if (w.t > 0) return; const n = ev ? 5 : [1, 1, 2, 2, 3][L - 1], dmg = ev ? 18 : [10, 13, 13, 16, 18][L - 1], pierce = ev ? 3 : (L >= 4 ? 2 : 1);
+      const tg = nearestN(p, n, 210); if (!tg.length) { w.t = .2; return; } w.t = (ev ? .6 : [1, .95, .9, .85, .7][L - 1]) * p.cdMul;
+      for (let i = 0; i < n; i++) { const e = tg[i % tg.length]; const a = Math.atan2(e.y - p.y, e.x - p.x) + (i >= tg.length ? (i - tg.length + 1) * .18 : 0); shoot(p, { vx: Math.cos(a) * 220, vy: Math.sin(a) * 220, dmg, pierce, life: .9, img: 'ice', r: 4, kb: 15, slow: 2 }); } },
   };
 
   /* ---------- choix de niveau ---------- */
   function rollChoices(p) { const pool = [], nW = Object.keys(p.weapons).length;
+    const evos = []; for (const id in p.weapons) { const w = p.weapons[id], W = WEAPONS[id]; if (w.lvl >= 5 && !w.evo && W.combo && (p.passives[W.combo] || 0) > 0) evos.push({ k: 'evo', id, combo: W.combo }); }
     for (const id in WEAPONS) { const w = p.weapons[id]; if (w) { if (w.lvl < 5) pool.push({ k: 'w', id, l: w.lvl, wt: 3 }); } else if (nW < 6) pool.push({ k: 'w', id, l: 0, wt: 1.4 }); }
     for (const id in PASSIVES) { const l = p.passives[id] || 0; if (l < 5) pool.push({ k: 'p', id, l, wt: l ? 2 : 1.2 }); }
-    const out = []; while (out.length < 3 && pool.length) { let s = 0; for (const c of pool) s += c.wt; let r = Math.random() * s, i = 0; for (; i < pool.length; i++) { r -= pool[i].wt; if (r <= 0) break; } const c = pool.splice(Math.min(i, pool.length - 1), 1)[0]; delete c.wt; out.push(c); }
+    const out = evos.slice(0, 2); while (out.length < 3 && pool.length) { let s = 0; for (const c of pool) s += c.wt; let r = Math.random() * s, i = 0; for (; i < pool.length; i++) { r -= pool[i].wt; if (r <= 0) break; } const c = pool.splice(Math.min(i, pool.length - 1), 1)[0]; delete c.wt; out.push(c); }
     if (!out.length) out.push({ k: 'food' }); return out; }
   function openChoices(p) { p.cs = (p.cs || 0) + 1; p.choices = (p.lvl >= 20 && !p.evoDone) ? [{ k: 'evo', id: p.H.weapon }] : rollChoices(p); p.chooseT = 20; SFX('level', p.id); }
+  function reroll(id) { const p = find(id); if (!p || !p.choices || p.rerolls <= 0 || p.choices[0].k === 'evo' && !p.choices[0].combo) return; p.rerolls--; p.cs++; p.choices = rollChoices(p); p.chooseT = 20; SFX('gem', p.id); }
   function choose(id, i) { const p = find(id); if (!p || !p.choices) return; const c = p.choices[i | 0]; if (!c) return;
     if (c.k === 'w') { if (p.weapons[c.id]) p.weapons[c.id].lvl = Math.min(5, p.weapons[c.id].lvl + 1); else p.weapons[c.id] = { lvl: 1, t: 0 }; }
     else if (c.k === 'p') { p.passives[c.id] = Math.min(5, (p.passives[c.id] || 0) + 1); computeStats(p); if (c.id === 'coeur') heal(p, 20); }
-    else if (c.k === 'evo') { const w = p.weapons[c.id]; if (w) { w.lvl = 5; w.evo = true; } p.evoDone = true; EV({ k: 'text', x: R(p.x), y: R(p.y - 20), s: WEAPONS[c.id].evo.toUpperCase(), c: '#e8c547' }); SFX('level', p.id); }
+    else if (c.k === 'evo') { const w = p.weapons[c.id]; if (w) { w.lvl = 5; w.evo = true; } if (c.id === p.H.weapon) p.evoDone = true; EV({ k: 'text', x: R(p.x), y: R(p.y - 20), s: WEAPONS[c.id].evo.toUpperCase(), c: '#e8c547' }); SFX('level', p.id); }
     else heal(p, 50);
     p.pending--; p.choices = null; if (p.pending > 0 && !p.down) openChoices(p); }
 
@@ -307,6 +345,7 @@ function createGame(solo, worldId) {
       if (p.dashT > 0) { p.dashT -= dt; p.x = clamp(p.x + p.ddx * 255 * dt, IN.x0 + 6, IN.x1 - 6); p.y = clamp(p.y + p.ddy * 255 * dt, IN.y0 + 4, IN.y1 - 8); p.moving = true; }
       else if (!p.afk) { p.x = clamp(p.x + mx * p.speed * dt, IN.x0 + 6, IN.x1 - 6); p.y = clamp(p.y + my * p.speed * dt, IN.y0 + 4, IN.y1 - 8); }
       p.inv -= dt; p.critBuff -= dt; if (p.regen) p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
+      if (p.hero === 'aldric') for (const q of G.players) if (!q.down && Math.hypot(q.x - p.x, q.y - p.y) < 70) q.hp = Math.min(q.maxHp, q.hp + dt);
       for (const t of p.tempW) t.life -= dt; p.tempW = p.tempW.filter(t => t.life > 0);
     }
     if (G.transT > 0) { G.transT -= dt; if (G.transT <= 0) nextZone(); }
@@ -324,7 +363,7 @@ function createGame(solo, worldId) {
     gridBuild();
     for (const e of G.enemies) { if (e.dead) continue; e.flash -= dt; for (const k in e.ht) e.ht[k] -= dt;
       const tp = nearestPlayer(e.x, e.y); if (!tp) break;
-      const dx = tp.x - e.x, dy = tp.y - e.y, d = Math.hypot(dx, dy) || 1; let sp = e.spd, vx = dx / d, vy = dy / d;
+      const dx = tp.x - e.x, dy = tp.y - e.y, d = Math.hypot(dx, dy) || 1; let sp = e.spd, vx = dx / d, vy = dy / d; if (e.slow > 0) { e.slow -= dt; sp *= e.boss ? .75 : .5; }
       if (e.boss) [vx, vy, sp] = bossAI(e, dx, dy, d, dt);
       if (e.type === 'bat' || e.type === 'imp' || e.type === 'wraith') { const w = Math.sin(G.t * 6 + e.ph) * .6; const ox = -vy * w, oy = vx * w; vx += ox; vy += oy; }
       e.x = clamp(e.x + (vx * sp + e.kbx) * dt, IN.x0 + e.r, IN.x1 - e.r); e.y = clamp(e.y + (vy * sp + e.kby) * dt, IN.y0 + e.r * .5, IN.y1 - e.r * .5);
@@ -337,7 +376,7 @@ function createGame(solo, worldId) {
 
     for (const b of G.projs) { b.life -= dt; if (b.grav) b.vy += b.grav * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.spin) b.rot += b.spin * dt; else b.rot = Math.atan2(b.vy, b.vx);
       query(b.x, b.y, b.r + 26, e => { if (b.dead || e.dead || b.hit.has(e)) return; if (d2(e, b.x, b.y) < (e.r + b.r) ** 2) { b.hit.add(e);
-        if (b.explode) { explode(b.x, b.y, b.explode, b.dmg, b.owner); b.dead = true; return; } hit(e, b.dmg, { kb: b.kb, fx: b.x - b.vx * .05, fy: b.y - b.vy * .05 }, b.owner); if (--b.pierce <= 0) b.dead = true; } });
+        if (b.explode) { explode(b.x, b.y, b.explode, b.dmg, b.owner); b.dead = true; return; } if (b.slow) e.slow = Math.max(e.slow || 0, b.slow); hit(e, b.dmg, { kb: b.kb, fx: b.x - b.vx * .05, fy: b.y - b.vy * .05 }, b.owner); if (--b.pierce <= 0) b.dead = true; } });
       if (b.x < IN.x0 - 4 || b.x > IN.x1 + 4 || b.y > IN.y1 + 8 || (!b.grav && b.y < IN.y0 - 12)) b.life = 0;
       if (b.life <= 0 && !b.dead) { if (b.explode) explode(b.x, b.y, b.explode, b.dmg, b.owner); b.dead = true; } }
     G.projs = G.projs.filter(b => !b.dead); G.enemies = G.enemies.filter(e => !e.dead);
@@ -357,6 +396,7 @@ function createGame(solo, worldId) {
         else if (k.t === 'heart') heal(p, 12);
         else if (k.t === 'scroll') { teamXP(6 + G.lvl * 3); EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: '+XP', c: '#8ac0ff' }); SFX('heal', p.id); }
         else if (k.t === 'magnet') { for (const q of G.pickups) q.mag = true; EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: 'AIMANT', c: '#ff9a9a' }); SFX('heal', p.id); }
+        else if (k.t === 'gold') { G.gold += k.v; SFX('gem'); }
         else if (k.t === 'chest') { for (const q of G.players) { if (!q.down) heal(q, q.maxHp * .25); q.pending++; } EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: G.players.length > 1 ? 'TRÉSOR POUR TOUS !' : 'TRÉSOR !', c: '#e8c547' }); } }
       else if (k.life !== undefined && (k.life -= dt) <= 0) k.dead = true; }
     G.pickups = G.pickups.filter(k => !k.dead);
@@ -367,11 +407,11 @@ function createGame(solo, worldId) {
 
   /* ---------- état envoyé aux écrans ---------- */
   function snapshot() {
-    const s = { M: G.mi, Z: G.zone, WI: G.wi, hold: G.hold ? 1 : 0, tr: G.transT > 0 ? Math.ceil(G.transT) : 0, win: G.win ? 1 : 0, fin: G.finalBoss ? 1 : 0, tm: Math.round(G.t * 100) / 100, w: Math.max(1, G.wave), nw: Math.max(0, Math.ceil(G.nextWave - G.t)), k: G.kills, ov: G.over ? 1 : 0, g: G.gfl.map(v => v > 0 ? Math.min(99, (v * 100) | 0) : 0) };
+    const s = { gd: G.gold, M: G.mi, Z: G.zone, WI: G.wi, hold: G.hold ? 1 : 0, tr: G.transT > 0 ? Math.ceil(G.transT) : 0, win: G.win ? 1 : 0, fin: G.finalBoss ? 1 : 0, tm: Math.round(G.t * 100) / 100, w: Math.max(1, G.wave), nw: Math.max(0, Math.ceil(G.nextWave - G.t)), k: G.kills, ov: G.over ? 1 : 0, g: G.gfl.map(v => v > 0 ? Math.min(99, (v * 100) | 0) : 0) };
     s.P = G.players.map(p => { const sh = p.weapons.shield, ws = p.weapons.wisp, au = p.weapons.aura;
       return [p.id, HERO_IDS.indexOf(p.hero), R(p.x), R(p.y), p.face, Math.ceil(p.hp), Math.ceil(p.maxHp), p.lvl,
         (p.moving ? 1 : 0) | (p.inv > 0 ? 2 : 0) | (p.down ? 4 : 0) | (p.choices && !G.solo ? 8 : 0) | (p.critBuff > 0 ? 16 : 0) | (sh && sh.evo ? 32 : 0) | (p.dashT > 0 ? 64 : 0) | (p.afk ? 128 : 0),
-        Math.round(p.rev * 10), sh && sh.pos ? sh.pos.flatMap(q => [R(q[0]), R(q[1])]) : 0, ws && ws.pos ? ws.pos.flatMap(q => [R(q[0]), R(q[1]), q[2] ? 1 : 0]) : 0, au && au.r ? R(au.r) : 0, p.name]; });
+        Math.round(p.rev * 10), sh && sh.pos ? sh.pos.flatMap(q => [R(q[0]), R(q[1])]) : 0, ws && ws.pos ? ws.pos.flatMap(q => [R(q[0]), R(q[1]), q[2] ? 1 : 0]) : 0, au && au.r ? R(au.r) : 0, p.name, p.weapons.frost && p.weapons.frost.evo ? R(p.weapons.frost.r || 0) : 0]; });
     const E = []; for (const e of G.enemies) { if (e.dead) continue; E.push(e.id, ETYPE_IDS.indexOf(e.type), R(e.x), R(e.y), (e.face < 0 ? 1 : 0) | (e.flash > 0 ? 2 : 0) | (e.boss && e.tele > 0 ? 4 : 0) | (e.boss ? 8 : 0)); } s.E = E;
     s.B = G.boss ? Math.max(0, Math.round(G.boss.hp / G.boss.maxHp * 100)) : -1; s.BN = G.boss ? G.boss.bi : -1;
     const Wn = []; for (const w of G.warns) Wn.push(R(w.x), R(w.y), w.R, Math.round((1 - w.t / w.m) * 100)); s.W = Wn;
@@ -382,11 +422,11 @@ function createGame(solo, worldId) {
     s.V = G.ev; G.ev = []; G.nNum = 0; return s;
   }
   function meState(id) { const p = find(id); if (!p) return null;
-    return { id, dc: Math.max(0, Math.round(p.dashCd / 2.2 * 100)), lvl: G.lvl, xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed, kills: p.kills,
+    return { id, rr: p.rerolls, dc: Math.max(0, Math.round(p.dashCd / 2.2 * 100)), lvl: G.lvl, xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed, kills: p.kills,
       w: Object.entries(p.weapons).map(([k, w]) => [k, w.lvl, w.evo ? 1 : 0]), ps: Object.entries(p.passives), ch: p.choices, cs: p.cs || 0, ct: p.choices ? Math.ceil(p.chooseT) : 0 }; }
 
-  return { G, addPlayer, removePlayer, setInput, dash, setAfk, emote, choose, update, snapshot, meState };
+  return { G, addPlayer, removePlayer, setInput, reroll, dash, setAfk, emote, choose, update, snapshot, meState };
 }
 
-return { createGame, MAPS, WORLDS, LAST_WAVE, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
+return { createGame, SHOP, cleanMeta, MAPS, WORLDS, LAST_WAVE, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
 });
