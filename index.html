@@ -90,6 +90,7 @@ input.code{width:130px;text-transform:uppercase;text-align:center;letter-spacing
 .best{font-size:17px;color:var(--gold);margin-top:8px}
 .modes{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:22px}
 .join{display:flex;gap:8px;align-items:center}
+.ver{margin-top:14px;font-size:9px;color:var(--muted);opacity:.8}
 .err{min-height:26px;margin-top:12px;font-size:22px;color:#ff9a8a}
 .help{margin-top:14px;font-size:19px;color:var(--muted);line-height:1.3}.help b{color:var(--text);font-weight:normal}
 .btn{font-family:'Press Start 2P';font-size:12px;padding:15px 20px;background:var(--panel);color:var(--text);border:4px solid var(--ink);box-shadow:inset 0 0 0 3px var(--line),0 5px 0 #07050b;cursor:pointer;margin:4px;min-height:48px}
@@ -171,6 +172,7 @@ table.res img{width:24px;height:24px;image-rendering:pixelated;vertical-align:mi
       <div class="join"><input id="code" class="tx code" maxlength="4" autocomplete="off" placeholder="CODE" aria-label="Code de la partie"><button class="btn" id="bJoin">Rejoindre</button></div>
     </div>
     <p class="err" id="err"></p>
+    <p class="ver px" id="ver"></p>
     <p class="help"><b>ZQSD / WASD / flèches</b> ou manette pour bouger · les armes tirent toutes seules · <b>Échap</b> menu · <b>F</b> vitesse · <b>M</b> son<br>Sur téléphone : tiens-le à l'horizontale et glisse le doigt pour te déplacer. En ligne, approche-toi d'un allié à terre pour le relever.</p>
   </div>
 </div>
@@ -613,6 +615,8 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   else if(mode==='net'){sendInput(mx,my);predict(dt,mx,my);}
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  render(t);requestAnimationFrame(loop);}
+const VERSION='1.3',VDATE='8 déc. 2026',VNOTE='5 boss différents';
+$('ver').textContent='VERSION '+VERSION+' · '+VDATE+' · '+VNOTE;
 buildMenu();requestAnimationFrame(loop);
 }
 </script>
