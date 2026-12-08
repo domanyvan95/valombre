@@ -8,17 +8,17 @@ const R = Math.round;
 const AW = 480, AH = 272, IN = { x0: 16, x1: 464, y0: 32, y1: 256 };
 
 const HEROES = [
-  { id: 'brakk', name: 'Brakk', title: 'Le Rempart', role: 'Tank · corps à corps', color: '#ff7a62', hp: 150, speed: 54, dmg: 1, armor: 2, weapon: 'shield', stars: { PV: 5, Vitesse: 2, 'Dégâts': 3 },
+  { id: 'brakk', name: 'Brakk', title: 'Le Rempart', role: 'Tank · corps à corps', color: '#ff7a62', hp: 150, speed: 54, dmg: 1, armor: 2, weapon: 'shield', range: 85, stars: { PV: 5, Vitesse: 2, 'Dégâts': 3, 'Portée': 1 },
     passive: 'Peau de pierre : −20 % de dégâts reçus. Tous les 6 coups encaissés, une onde de choc repousse les ennemis.' },
-  { id: 'kaia', name: 'Kaïa', title: 'La Lame', role: 'Combattante rapide', color: '#c894f0', hp: 75, speed: 88, dmg: 1.25, armor: 0, weapon: 'dagger', stars: { PV: 2, Vitesse: 5, 'Dégâts': 4 },
+  { id: 'kaia', name: 'Kaïa', title: 'La Lame', role: 'Combattante rapide', color: '#c894f0', hp: 75, speed: 88, dmg: 1.25, armor: 0, weapon: 'dagger', range: 110, stars: { PV: 2, Vitesse: 5, 'Dégâts': 4, 'Portée': 2 },
     passive: "Esquive : 15 % de chances d'éviter un coup. Après une esquive, ses coups sont critiques pendant 1,5 s." },
-  { id: 'orin', name: 'Orin', title: "L'Archer runique", role: 'Tireur à distance', color: '#9ad866', hp: 100, speed: 66, dmg: 1.15, armor: 0, weapon: 'arrow', stars: { PV: 3, Vitesse: 3, 'Dégâts': 4 },
+  { id: 'orin', name: 'Orin', title: "L'Archer runique", role: 'Tireur à distance', color: '#9ad866', hp: 100, speed: 66, dmg: 1.15, armor: 0, weapon: 'arrow', range: 190, stars: { PV: 3, Vitesse: 3, 'Dégâts': 4, 'Portée': 5 },
     passive: 'Œil de faucon : +3 % de critique par niveau (max 60 %) et portée qui grandit à chaque niveau.' },
-  { id: 'nyx', name: 'Nyx', title: "L'Invocatrice", role: 'Soutien · invocations', color: '#6ff0ff', hp: 85, speed: 66, dmg: 0.95, armor: 0, weapon: 'wisp', stars: { PV: 2, Vitesse: 3, 'Dégâts': 2 },
+  { id: 'nyx', name: 'Nyx', title: "L'Invocatrice", role: 'Soutien · invocations', color: '#6ff0ff', hp: 85, speed: 66, dmg: 0.95, armor: 0, weapon: 'wisp', range: 140, stars: { PV: 2, Vitesse: 3, 'Dégâts': 2, 'Portée': 3 },
     passive: "Lien d'âme : chaque ennemi tué peut invoquer un follet temporaire (10 s) qui lui rend 2 PV." },
-  { id: 'aldric', name: 'Aldric', title: 'Le Paladin', role: 'Soigneur · corps à corps', color: '#ffe08a', hp: 130, speed: 58, dmg: 1, armor: 1, weapon: 'hammer', stars: { PV: 4, Vitesse: 3, 'Dégâts': 3 },
+  { id: 'aldric', name: 'Aldric', title: 'Le Paladin', role: 'Soigneur · corps à corps', color: '#ffe08a', hp: 130, speed: 58, dmg: 1, armor: 1, weapon: 'hammer', range: 95, stars: { PV: 4, Vitesse: 3, 'Dégâts': 3, 'Portée': 1 },
     passive: 'Aura de foi : lui et ses alliés proches régénèrent 1 PV par seconde.', unlock: { world: 'w1', price: 500 } },
-  { id: 'ysolde', name: 'Ysolde', title: 'La Mage de glace', role: 'Contrôle · à distance', color: '#9ad8ff', hp: 80, speed: 64, dmg: 1.1, armor: 0, weapon: 'frost', stars: { PV: 2, Vitesse: 3, 'Dégâts': 4 },
+  { id: 'ysolde', name: 'Ysolde', title: 'La Mage de glace', role: 'Contrôle · à distance', color: '#9ad8ff', hp: 80, speed: 64, dmg: 1.1, armor: 0, weapon: 'frost', range: 165, stars: { PV: 2, Vitesse: 3, 'Dégâts': 4, 'Portée': 4 },
     passive: 'Cœur de glace : les ennemis ralentis subissent +25 % de dégâts.', unlock: { world: 'w2', price: 500 } },
 ];
 const HERO_IDS = HEROES.map(h => h.id);
@@ -62,7 +62,7 @@ const PASSIVES = {
   trefle: { name: 'Trèfle', d: '+4 % de chances de critique.' },
   armure: { name: 'Cotte de mailles', d: '+1 armure (réduit chaque coup).' },
   regen: { name: 'Fiole de vie', d: 'Régénère 0,4 PV par seconde.' },
-  zone: { name: 'Grimoire', d: '+10 % de zone pour toutes les armes.' },
+  zone: { name: 'Grimoire', d: '+10 % de zone et +6 % de portée pour toutes les armes.' },
 };
 const ETYPES = {
   slime: { hp: 9, spd: 26, dmg: 3, xp: 1, r: 6, col: '#7bd65a', h: 10 },
@@ -105,6 +105,10 @@ const BOSSES = [
 ];
 const NB_ROT = 5; // les 5 premiers boss tournent aux vagues 5, 10, 15, 20, 25
 for (const B of BOSSES) ETYPES[B.id] = { hp: B.hp, spd: B.spd, dmg: B.dmg, xp: 0, r: B.r, col: B.col, h: B.h, kbRes: .04 };
+// mode d'attaque : corps à corps (par défaut), mi-distance ou longue distance (projectiles)
+const ATK = { skel: ['mid', 'bone'], spider: ['mid', 'spit'], wraith: ['long', 'orb'], imp: ['long', 'fire'], magma: ['mid', 'fire'], warorc: ['mid', 'rock'],
+  frostskel: ['mid', 'snow'], icesprite: ['long', 'shard'], iceknight: ['mid', 'shard'] };
+for (const k in ATK) { ETYPES[k].atk = ATK[k][0]; ETYPES[k].pj = ATK[k][1]; }
 const ETYPE_IDS = Object.keys(ETYPES);
 // t = temps passé dans la zone (s)
 const MAPS = [
@@ -133,7 +137,9 @@ const WORLDS = [
   { id: 'w3', name: 'Monde 3 — Glacenoire', short: 'Glacenoire', zones: [6, 7, 8], final: 'f_queen' },
 ];
 const DIFFS = [{ id: 0, name: 'Normal', hp: 1, dmg: 1, gold: 1, spawn: 1, d: 'Le jeu de base' }, { id: 1, name: 'Difficile', hp: 1.4, dmg: 1.2, gold: 1.5, spawn: 1.15, d: 'Monstres plus solides · or ×1,5' }, { id: 2, name: 'Cauchemar', hp: 2, dmg: 1.5, gold: 2.2, spawn: 1.3, d: 'Pour les plus fous · or ×2,2' }];
-const WAVES_PER_ZONE = 10, LAST_WAVE = 30;
+const WAVES_PER_ZONE = 10, LAST_WAVE = 25;
+// vague dans le cycle (1..25) ; changement de zone après les boss des vagues 10 et 20, boss final à la 25
+const wcyc = w => ((w - 1) % LAST_WAVE) + 1, isGate = w => wcyc(w) === 10 || wcyc(w) === 20;
 const SKINS = [{ id: 'base', name: 'Originale', price: 0 }, { id: 'red', name: 'Écarlate', price: 300 }, { id: 'frost', name: 'Givre', price: 400 }, { id: 'shadow', name: 'Ombre', price: 500 }, { id: 'gold', name: 'Or royal', price: 0, ach: 'win_all' }, { id: 'emerald', name: 'Émeraude', price: 600 }];
 const MODS = [{ id: 'glass', name: 'Canon de verre', d: 'PV divisés par 2, dégâts doublés' }, { id: 'swarm', name: 'Nuée', d: '50 % de monstres en plus, or ×1,5' },
   { id: 'elites', name: 'Élite', d: "Trois fois plus d'élites" }, { id: 'fast', name: 'Frénésie', d: 'Monstres 25 % plus rapides' },
@@ -144,7 +150,7 @@ function dailyOf(date) { let h = 2166136261; for (const ch of 'valombre' + date)
   const wd = new Date(date + 'T12:00:00Z').getUTCDay();
   return { date, world: WORLDS[pick(WORLDS.length, 1)].id, hero: HERO_IDS[pick(HERO_IDS.length, 2)], diff: wd === 0 ? 2 : wd === 6 ? 1 : pick(2, 3), mod: MODS[pick(MODS.length, 4)].id }; }
 const worldOf = id => { const i = WORLDS.findIndex(w => w.id === id); if (i >= 0) return i; if (id === 'cendre') return 1; return 0; };
-const EPROJ_IDS = ['orb', 'fire', 'rock', 'shard'];
+const EPROJ_IDS = ['orb', 'fire', 'rock', 'shard', 'bone', 'spit', 'snow'];
 const PROJ_IDS = ['dagger', 'arrow', 'bolt', 'fire', 'axe', 'ice', 'bomb', 'boomer'];
 const PICK_IDS = ['chest', 'food', 'magnet', 'heart', 'scroll', 'gold'];
 const TRAP_IDS = ['spikes', 'web', 'grave', 'lava', 'fire', 'ice', 'icicle', 'frostvent'];
@@ -182,7 +188,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
   /* ---------- joueurs ---------- */
   function computeStats(p) { const P = p.passives, n = k => P[k] || 0, H = p.H;
     p.maxHp = H.hp + 20 * n('coeur'); p.dmgMul = H.dmg * (1 + .1 * n('force')); p.speed = H.speed * (1 + .08 * n('bottes')); p.cdMul = Math.pow(.93, n('sablier'));
-    p.magnet = 40 * (1 + .35 * n('aimant')); p.critBase = .05 + .04 * n('trefle'); p.armor = H.armor + n('armure'); p.regen = .4 * n('regen'); p.area = 1 + .1 * n('zone');
+    p.magnet = 40 * (1 + .35 * n('aimant')); p.critBase = .05 + .04 * n('trefle'); p.armor = H.armor + n('armure'); p.regen = .4 * n('regen'); p.area = 1 + .1 * n('zone'); p.range = H.range * (1 + .06 * n('zone'));
     const M = p.meta || {}; p.maxHp += 10 * (M.hp || 0); p.dmgMul *= 1 + .05 * (M.dmg || 0); p.speed *= 1 + .03 * (M.spd || 0); p.regen += .15 * (M.regen || 0);
     p.magnet *= 1 + .15 * (M.magnet || 0); p.critBase += .02 * (M.crit || 0); p.armor += M.armor || 0;
     if (MOD === 'glass') { p.maxHp = Math.round(p.maxHp * .5); p.dmgMul *= 2; }
@@ -219,7 +225,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
   function pickType() { const ws = MAP.mix(G.t - G.zoneStart);
     let s = 0; for (const w of ws) s += w[1]; let r = Math.random() * s; for (const w of ws) { r -= w[1]; if (r <= 0) return w[0]; } return ws[0][0]; }
   function makeEnemy(type, x, y) { const T = ETYPES[type], m = (1 + G.t / 75) * (1 + .25 * (nP() - 1));
-    return { id: G.eid++, type, x, y, hp: T.hp * m * DF.hp, maxHp: T.hp * m * DF.hp, spd: T.spd * rnd(.9, 1.1) * (MOD === 'fast' ? 1.25 : 1), dmg: T.dmg * (1 + G.t / 400) * DF.dmg, xp: T.xp, r: T.r, h: T.h, col: T.col, kbRes: T.kbRes ?? 1, kbx: 0, kby: 0, flash: 0, ht: {}, face: 1, ph: rnd(TAU), sc: 1, dead: false }; }
+    return { id: G.eid++, type, x, y, hp: T.hp * m * DF.hp, maxHp: T.hp * m * DF.hp, spd: T.spd * rnd(.9, 1.1) * (MOD === 'fast' ? 1.25 : 1), dmg: T.dmg * (1 + G.t / 400) * DF.dmg, xp: T.xp, r: T.r, h: T.h, col: T.col, kbRes: T.kbRes ?? 1, atk: T.atk || null, pj: T.pj, sht: rnd(1, 3), tele: 0, kbx: 0, kby: 0, flash: 0, ht: {}, face: 1, ph: rnd(TAU), sc: 1, dead: false }; }
   function mkElite(e) { e.elite = true; e.hp = e.maxHp = e.maxHp * 7; e.dmg *= 1.4; e.sc = 1.5; e.r *= 1.35; e.h *= 1.5; e.xp = e.xp * 6 + 4; e.kbRes *= .3; e.spd *= .92; return e; }
   const eliteN = () => { let n = 0; for (const e of G.enemies) if (e.elite && !e.dead) n++; return n; };
   const maxE = () => 260 + 50 * (nP() - 1);
@@ -230,14 +236,14 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     for (let i = 0; i < n && tries < 500; tries++) { const sd = (Math.random() * 4) | 0; let x, y;
       if (sd === 0) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y0 + 14; } else if (sd === 1) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y1 - 14; } else if (sd === 2) { x = IN.x0 + 14; y = rnd(IN.y0 + 14, IN.y1 - 14); } else { x = IN.x1 - 14; y = rnd(IN.y0 + 14, IN.y1 - 14); }
       if (G.players.some(p => Math.hypot(x - p.x, y - p.y) < 70)) continue; G.portals.push({ x, y, type: t, t: 1 + i * .04, m: 1 + i * .04, elite: i === 0 && G.wave >= 3 }); i++; } }
-  function spawnBoss() { G.bossCount++; const bi = (G.bossCount - 1) % NB_ROT, tier = Math.floor((G.bossCount - 1) / NB_ROT), B = BOSSES[bi];
+  function spawnBoss() { G.bossCount++; const bi = (G.bossCount - 1 + G.wi) % NB_ROT, tier = Math.floor((G.bossCount - 1) / NB_ROT), B = BOSSES[bi];
     const e = makeEnemy(B.id, 240, IN.y0 + 12); G.gfl[0] = 1.2;
     e.boss = true; e.bi = bi; e.hp = e.maxHp = B.hp * (1 + (G.bossCount - 1) * .9) * (1 + G.t / 300) * (1 + .7 * (nP() - 1)); e.r = B.r; e.h = B.h; e.sc = B.sc;
     e.hp = e.maxHp = e.hp * DF.hp; e.spd = B.spd * (1 + tier * .15); e.dmg = B.dmg * (1 + G.t / 400) * DF.dmg; e.xp = 0; e.kbRes = .04; e.ct = 3; e.tele = 0; e.charge = 0; e.t2 = 5; e.tp = 0; e.split = 0; e.tier = tier;
     G.enemies.push(e); G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'VAGUE ' + G.wave + ' · BOSS', b: B.name + ' — ' + B.sub }); EV({ k: 'shake', v: 6 }); }
   function spawnFinal() { const bi = BOSSES.findIndex(b => b.id === WORLD.final), B = BOSSES[bi];
     const e = makeEnemy(B.id, 240, IN.y0 + 18); G.gfl[0] = 2;
-    e.boss = true; e.final = true; e.bi = bi; e.hp = e.maxHp = B.hp * 2.2 * (1 + G.t / 300) * (1 + .9 * (nP() - 1)) * DF.hp * (1 + .9 * Math.floor((G.wave - 1) / LAST_WAVE)); e.r = B.r; e.h = B.h; e.sc = B.sc;
+    e.boss = true; e.final = true; e.bi = bi; e.hp = e.maxHp = B.hp * 2.45 * (1 + G.t / 300) * (1 + .9 * (nP() - 1)) * DF.hp * (1 + .9 * Math.floor((G.wave - 1) / LAST_WAVE)); e.r = B.r; e.h = B.h; e.sc = B.sc;
     e.spd = B.spd; e.dmg = B.dmg * (1 + G.t / 400) * DF.dmg; e.xp = 0; e.kbRes = 0; e.ct = 3; e.tele = 0; e.charge = 0; e.t2 = 0; e.tier = 1; e.step = 0; e.burst = 0;
     G.enemies.push(e); G.boss = e; G.finalBoss = e; SFX('boss'); EV({ k: 'banner', a: G.inf && G.wave > LAST_WAVE ? 'BOSS FINAL · CYCLE ' + Math.ceil(G.wave / LAST_WAVE) : 'BOSS FINAL', b: B.name + ' — ' + B.sub }); EV({ k: 'shake', v: 10 }); }
   function warn(x, y, Rr, delay, dmg) { if (G.warns.length < 40) G.warns.push({ x: clamp(x, IN.x0 + 10, IN.x1 - 10), y: clamp(y, IN.y0 + 10, IN.y1 - 10), R: Rr, t: delay, m: delay, dmg }); }
@@ -264,7 +270,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
   function useEvent(ev) { G.evUsed++; EV({ k: 'puff', x: ev.x, y: ev.y, c: '#e8c547', n: 16 }); SFX('level');
     if (ev.k === 'altar') { const b = BLESS[(Math.random() * BLESS.length) | 0]; G.bless = { k: b.id, t: 40 }; G.players.forEach(computeStats); if (b.id === 'life') G.players.forEach(q => { if (!q.down) q.hp = q.maxHp; }); EV({ k: 'banner', a: 'BÉNÉDICTION : ' + b.name.toUpperCase(), b: b.d + ' pendant 40 s' }); }
     else if (ev.k === 'merchant') { G.gold -= ev.price; for (const q of G.players) { if (!q.down) heal(q, q.maxHp * .3, true); q.pending++; } EV({ k: 'banner', a: 'MARCHÉ CONCLU !', b: '-' + ev.price + ' or · une amélioration pour chacun' }); }
-    else { G.pickups.push({ x: ev.x, y: ev.y + 12, t: 'chest' }); for (let i = 0; i < 8; i++) G.pickups.push({ x: ev.x + rnd(-24, 24), y: ev.y + rnd(-18, 18), t: 'gold', v: 3, life: 30 });
+    else { G.pickups.push({ x: ev.x, y: ev.y + 12, t: 'chest' }); for (let i = 0; i < 5; i++) G.pickups.push({ x: ev.x + rnd(-24, 24), y: ev.y + rnd(-18, 18), t: 'gold', v: 2, life: 30 });
       const k = 2 + nP(); for (let i = 0; i < k; i++) { const a = i * TAU / k; G.portals.push({ x: clamp(ev.x + Math.cos(a) * 50, IN.x0 + 14, IN.x1 - 14), y: clamp(ev.y + Math.sin(a) * 38, IN.y0 + 14, IN.y1 - 14), type: pickType(), t: 1.3, m: 1.3, elite: true }); }
       EV({ k: 'banner', a: 'MALÉDICTION !', b: 'Des élites surgissent du coffre' }); EV({ k: 'shake', v: 5 }); } }
   function eventUpdate(dt) { if (G.bless && (G.bless.t -= dt) <= 0) { G.bless = null; G.players.forEach(computeStats); }
@@ -337,21 +343,21 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     if (e.final && !G.inf) { G.boss = null; G.win = true; G.over = true; SFX('level'); EV({ k: 'shake', v: 12 }); EV({ k: 'banner', a: 'VICTOIRE !', b: WORLD.name + ' terminé !' }); return; }
     if (e.boss) G.bossKills++; if (e.elite) G.eliteKills++;
     if (G.vs && !e.sent && (e.elite || e.boss)) { const k = e.boss ? 2 : 1; G.sendOut += k; G.sentTotal += k; EV({ k: 'text', x: R(e.x), y: R(e.y - 26), s: 'RENFORTS ENVOYÉS !', c: '#ff9a5a' }); }
-    if (e.boss) { G.pickups.push({ x: e.x, y: e.y, t: 'chest' }); for (let i = 0; i < 6; i++) G.pickups.push({ x: e.x + rnd(-26, 26), y: e.y + rnd(-20, 20), t: 'gold', v: 8 }); if (G.boss === e) G.boss = null; SFX('boom'); EV({ k: 'shake', v: 8 }); vacuum();
+    if (e.boss) { G.pickups.push({ x: e.x, y: e.y, t: 'chest' }); for (let i = 0; i < 5; i++) G.pickups.push({ x: e.x + rnd(-26, 26), y: e.y + rnd(-20, 20), t: 'gold', v: 5 }); if (G.boss === e) G.boss = null; SFX('boom'); EV({ k: 'shake', v: 8 }); vacuum();
       if (e === G.gateBoss) { G.gateBoss = null; G.transT = 5; EV({ k: 'banner', a: e.final ? 'BOSS FINAL VAINCU !' : 'ZONE TERMINÉE !', b: 'En route vers : ' + MAPS[WORLD.zones[(G.zone + 1) % 3]].name }); }
       return; }
-    if (e.elite) { for (let i = 0; i < 3; i++) G.pickups.push({ x: e.x + rnd(-14, 14), y: e.y + rnd(-10, 10), t: 'gold', v: 2, life: 25 });
+    if (e.elite) { for (let i = 0; i < 2; i++) G.pickups.push({ x: e.x + rnd(-14, 14), y: e.y + rnd(-10, 10), t: 'gold', v: 2, life: 25 });
       G.pickups.push(Math.random() < .15 ? { x: e.x, y: e.y, t: 'chest' } : { x: e.x, y: e.y, t: 'heart', life: 25 }); EV({ k: 'text', x: R(e.x), y: R(e.y - 16), s: 'ÉLITE VAINCU', c: '#e8c547' }); SFX('boom'); }
     const r = Math.random(), dp = t => { if (G.pickups.length < 40) G.pickups.push({ x: e.x, y: e.y, t, life: 20 }); };
     if (r < .04) { if (MOD !== 'famine') dp(r < .03 ? 'heart' : 'food'); } else if (r < .06) dp('scroll'); else if (r < .064) dp('magnet');
-    else if (r < .29 && G.pickups.length < 60) G.pickups.push({ x: e.x + rnd(-4, 4), y: e.y + rnd(-4, 4), t: 'gold', v: Math.max(1, Math.round(e.xp / 2)), life: 20 });
+    else if (r < .21 && G.pickups.length < 60) G.pickups.push({ x: e.x + rnd(-4, 4), y: e.y + rnd(-4, 4), t: 'gold', v: Math.max(1, Math.round(e.xp / 3)), life: 20 });
     if (p.hero === 'nyx' && Math.random() < .15 && p.tempW.length < 8 && !p.down) { p.tempW.push({ life: 10 }); heal(p, 2, true); } }
   function vacuum() { for (const k of G.pickups) { k.mag = true; k.life = undefined; } EV({ k: 'banner', a: 'BOSS VAINCU !', b: 'Tout le butin est récupéré' }); }
 
   /* ---------- armes ---------- */
   function nearest(x, y, range) { let best = null, bd = range * range; for (const e of G.enemies) { if (e.dead) continue; const d = d2(e, x, y); if (d < bd) { bd = d; best = e; } } return best; }
   function nearestN(p, n, range) { const a = [], r2 = range * range; for (const e of G.enemies) { if (e.dead) continue; const d = d2(e, p.x, p.y); if (d < r2) a.push([d, e]); } a.sort((u, v) => u[0] - v[0]); return a.slice(0, n).map(v => v[1]); }
-  function randomEnemy() { const vis = G.enemies.filter(e => !e.dead); return vis.length ? vis[(Math.random() * vis.length) | 0] : null; }
+  function randomEnemy(p, rg) { const r2 = rg * rg, vis = G.enemies.filter(e => !e.dead && d2(e, p.x, p.y) < r2); return vis.length ? vis[(Math.random() * vis.length) | 0] : null; }
   function shoot(p, o) { G.projs.push(Object.assign({ owner: p, x: p.x, y: p.y - 2, rot: 0, r: 4, pierce: 1, kb: 40, hit: new Set(), life: 1 }, o)); }
   function aoe(x, y, Rr, dmg, kb, p) { query(x, y, Rr + 26, e => { if (d2(e, x, y) < (Rr + e.r) ** 2) hit(e, dmg, { kb, fx: x, fy: y }, p); }); }
   function explode(x, y, Rr, dmg, p) { EV({ k: 'fx', f: 'boom', x: R(x), y: R(y), R: R(Rr), l: .3 }); EV({ k: 'puff', x: R(x), y: R(y), c: '#ff9a30', n: 8 }); aoe(x, y, Rr, dmg, 90, p); SFX('boom'); }
@@ -363,21 +369,21 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     dagger(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? .55 : [.9, .8, .74, .66, .58][L - 1]) * p.cdMul;
       const dmg = ev ? 18 : [9, 11, 11, 13, 15][L - 1], pierce = ev ? 99 : (L >= 4 ? 2 : 1);
       if (ev) { w.spin = (w.spin || 0) + .2; for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + w.spin; shoot(p, { vx: Math.cos(a) * 250, vy: Math.sin(a) * 250, dmg, pierce, life: .75, img: 'dagger', r: 5 }); } }
-      else { const n = [2, 2, 3, 3, 4][L - 1], tg = nearest(p.x, p.y, 170), base = tg ? Math.atan2(tg.y - p.y, tg.x - p.x) : Math.atan2(p.dir.y, p.dir.x);
-        for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * .17; shoot(p, { vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, dmg, pierce, life: .7, img: 'dagger' }); } } },
+      else { const n = [2, 2, 3, 3, 4][L - 1], tg = nearest(p.x, p.y, p.range * 1.1), base = tg ? Math.atan2(tg.y - p.y, tg.x - p.x) : Math.atan2(p.dir.y, p.dir.x);
+        for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * .17; shoot(p, { vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, dmg, pierce, life: p.range * 1.1 / 240 + .05, img: 'dagger' }); } } },
     arrow(p, w, dt) { const L = w.lvl, ev = w.evo, rm = p.hero === 'orin' ? 1 + .015 * p.lvl : 1; w.t -= dt;
-      if (ev) { w.rain = (w.rain || 0) - dt; if (w.rain <= 0) { w.rain = .6 * p.cdMul; for (let i = 0; i < 3; i++) { const e = randomEnemy(); if (e) { EV({ k: 'fx', f: 'rain', x: R(e.x), y: R(e.y), l: .18 }); aoe(e.x, e.y, 12 * p.area, 22, 30, p); } } } }
+      if (ev) { w.rain = (w.rain || 0) - dt; if (w.rain <= 0) { w.rain = .6 * p.cdMul; for (let i = 0; i < 3; i++) { const e = randomEnemy(p, p.range * 1.1); if (e) { EV({ k: 'fx', f: 'rain', x: R(e.x), y: R(e.y), l: .18 }); aoe(e.x, e.y, 12 * p.area, 22, 30, p); } } } }
       if (w.t > 0) return; const n = ev ? 5 : [1, 1, 2, 2, 3][L - 1], dmg = ev ? 30 : [12, 15, 15, 20, 23][L - 1], pierce = ev ? 6 : [2, 2, 3, 3, 4][L - 1];
-      const tg = nearestN(p, n, 230 * rm); if (!tg.length) { w.t = .15; return; } w.t = (ev ? .7 : [.95, .9, .85, .78, .7][L - 1]) * p.cdMul;
-      for (let i = 0; i < n; i++) { const e = tg[i % tg.length]; let a = Math.atan2(e.y - p.y, e.x - p.x); if (i >= tg.length) a += (i - tg.length + 1) * .15 * (i % 2 ? 1 : -1); shoot(p, { vx: Math.cos(a) * 290, vy: Math.sin(a) * 290, dmg, pierce, life: .9 * rm, img: 'arrow', kb: 30 }); } },
+      const tg = nearestN(p, n, p.range * 1.15 * rm); if (!tg.length) { w.t = .15; return; } w.t = (ev ? .7 : [.95, .9, .85, .78, .7][L - 1]) * p.cdMul;
+      for (let i = 0; i < n; i++) { const e = tg[i % tg.length]; let a = Math.atan2(e.y - p.y, e.x - p.x); if (i >= tg.length) a += (i - tg.length + 1) * .15 * (i % 2 ? 1 : -1); shoot(p, { vx: Math.cos(a) * 290, vy: Math.sin(a) * 290, dmg, pierce, life: p.range * 1.15 * rm / 290 + .05, img: 'arrow', kb: 30 }); } },
     wisp(p, w, dt) { const L = w.lvl, ev = w.evo, n = ev ? 7 : [2, 2, 3, 3, 4][L - 1], cd = (ev ? .55 : [1, .95, .85, .8, .7][L - 1]) * p.cdMul, dmg = ev ? 15 : [8, 8, 10, 11, 13][L - 1];
       w.a = (w.a || 0) + 1.6 * dt; w.ts = w.ts || []; w.pos = []; const all = n + p.tempW.length;
       for (let i = 0; i < all; i++) { const a = w.a + i * TAU / all, rad = 20 + (i % 2) * 5, x = p.x + Math.cos(a) * rad, y = p.y + Math.sin(a) * rad * .8 - 4; w.pos.push([x, y, i >= n]);
-        w.ts[i] = (w.ts[i] ?? rnd(cd)) - dt; if (w.ts[i] <= 0) { const e = nearest(x, y, 150); if (e) { w.ts[i] = cd; const g = Math.atan2(e.y - y, e.x - x); G.projs.push({ owner: p, x, y, vx: Math.cos(g) * 210, vy: Math.sin(g) * 210, dmg, pierce: ev ? 3 : 1, life: .8, img: 'bolt', r: 3, kb: 20, hit: new Set(), rot: 0 }); } else w.ts[i] = .2; } } },
+        w.ts[i] = (w.ts[i] ?? rnd(cd)) - dt; if (w.ts[i] <= 0) { const e = nearest(x, y, p.range * .9); if (e) { w.ts[i] = cd; const g = Math.atan2(e.y - y, e.x - x); G.projs.push({ owner: p, x, y, vx: Math.cos(g) * 210, vy: Math.sin(g) * 210, dmg, pierce: ev ? 3 : 1, life: .8, img: 'bolt', r: 3, kb: 20, hit: new Set(), rot: 0 }); } else w.ts[i] = .2; } } },
     fire(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? 1.4 : [2.2, 2, 1.9, 1.7, 1.5][L - 1]) * p.cdMul; const n = ev ? 5 : [1, 1, 2, 2, 3][L - 1], dmg = ev ? 45 : [16, 21, 21, 28, 30][L - 1], Rr = (ev ? 52 : [24, 24, 30, 32, 34][L - 1]) * p.area;
-      for (let i = 0; i < n; i++) { const e = randomEnemy(); if (!e) { w.t = .3; break; } const a = Math.atan2(e.y - p.y, e.x - p.x); shoot(p, { vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, dmg, explode: Rr, life: 1.4, img: 'fire', r: 5 }); } },
+      for (let i = 0; i < n; i++) { const e = randomEnemy(p, p.range * 1.1); if (!e) { w.t = .3; break; } const a = Math.atan2(e.y - p.y, e.x - p.x); shoot(p, { vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, dmg, explode: Rr, life: Math.min(1.4, Math.hypot(e.x - p.x, e.y - p.y) / 170 + .05), img: 'fire', r: 5 }); } },
     bolt(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? .9 : [2, 1.9, 1.8, 1.7, 1.4][L - 1]) * p.cdMul; const n = ev ? 12 : L + 1, dmg = ev ? 34 : [14, 19, 19, 25, 25][L - 1]; let any = false;
-      for (let i = 0; i < n; i++) { const e = randomEnemy(); if (!e) break; any = true; EV({ k: 'fx', f: 'bolt', x: R(e.x), y: R(e.y), l: .16 }); aoe(e.x, e.y, 12 * p.area, dmg, 30, p); } if (any) SFX('zap'); else w.t = .3; },
+      for (let i = 0; i < n; i++) { const e = randomEnemy(p, p.range * 1.1); if (!e) break; any = true; EV({ k: 'fx', f: 'bolt', x: R(e.x), y: R(e.y), l: .16 }); aoe(e.x, e.y, 12 * p.area, dmg, 30, p); } if (any) SFX('zap'); else w.t = .3; },
     aura(p, w, dt) { const L = w.lvl, ev = w.evo; w.r = (ev ? 72 : [30, 36, 36, 44, 52][L - 1]) * p.area; w.t -= dt; if (w.t > 0) return; w.t = .5; const dmg = ev ? 13 : [3, 3, 5, 5, 8][L - 1]; if (ev) heal(p, 1, true);
       query(p.x, p.y, w.r + 26, e => { if (d2(e, p.x, p.y) < (w.r + e.r) ** 2) hit(e, dmg, { kb: 22 }, p); }); },
     axe(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? 1 : [1.6, 1.6, 1.5, 1.5, 1.25][L - 1]) * p.cdMul; const n = ev ? 6 : [1, 2, 2, 3, 3][L - 1], dmg = ev ? 50 : [18, 18, 26, 26, 36][L - 1];
@@ -386,12 +392,12 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
       const Rr = (ev ? 78 : [40, 40, 48, 48, 54][L - 1]) * p.area, dmg = ev ? 34 : [12, 16, 16, 20, 24][L - 1], hl = ev ? 8 : [3, 3, 4, 4, 5][L - 1];
       EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: R(Rr), l: .3, c: '#ffe08a' }); aoe(p.x, p.y, Rr, dmg, 110, p);
       for (const q of G.players) if (!q.down && !q.afk && Math.hypot(q.x - p.x, q.y - p.y) < Rr + 20) { const hb = q.hp; heal(q, hl, true); if (q !== p) p.healed += q.hp - hb; }
-      if (ev) { for (let i = 0; i < 3; i++) { const e = randomEnemy(); if (e) { EV({ k: 'fx', f: 'bolt', x: R(e.x), y: R(e.y), l: .16 }); aoe(e.x, e.y, 14, dmg * .8, 30, p); } } SFX('zap'); } },
+      if (ev) { for (let i = 0; i < 3; i++) { const e = randomEnemy(p, p.range * 1.1); if (e) { EV({ k: 'fx', f: 'bolt', x: R(e.x), y: R(e.y), l: .16 }); aoe(e.x, e.y, 14, dmg * .8, 30, p); } } SFX('zap'); } },
     frost(p, w, dt) { const L = w.lvl, ev = w.evo;
       if (ev) { w.r = 70 * p.area; w.tk = (w.tk || 0) - dt; if (w.tk <= 0) { w.tk = .4; query(p.x, p.y, w.r + 26, e => { if (d2(e, p.x, p.y) < (w.r + e.r) ** 2) { e.slow = Math.max(e.slow || 0, 1.2); hit(e, 6, {}, p); } }); } }
       w.t -= dt; if (w.t > 0) return; const n = ev ? 5 : [1, 1, 2, 2, 3][L - 1], dmg = ev ? 18 : [10, 13, 13, 16, 18][L - 1], pierce = ev ? 3 : (L >= 4 ? 2 : 1);
-      const tg = nearestN(p, n, 210); if (!tg.length) { w.t = .2; return; } w.t = (ev ? .6 : [1, .95, .9, .85, .7][L - 1]) * p.cdMul;
-      for (let i = 0; i < n; i++) { const e = tg[i % tg.length]; const a = Math.atan2(e.y - p.y, e.x - p.x) + (i >= tg.length ? (i - tg.length + 1) * .18 : 0); shoot(p, { vx: Math.cos(a) * 220, vy: Math.sin(a) * 220, dmg, pierce, life: .9, img: 'ice', r: 4, kb: 15, slow: 2 }); } },
+      const tg = nearestN(p, n, p.range * 1.1); if (!tg.length) { w.t = .2; return; } w.t = (ev ? .6 : [1, .95, .9, .85, .7][L - 1]) * p.cdMul;
+      for (let i = 0; i < n; i++) { const e = tg[i % tg.length]; const a = Math.atan2(e.y - p.y, e.x - p.x) + (i >= tg.length ? (i - tg.length + 1) * .18 : 0); shoot(p, { vx: Math.cos(a) * 220, vy: Math.sin(a) * 220, dmg, pierce, life: p.range * 1.1 / 220 + .05, img: 'ice', r: 4, kb: 15, slow: 2 }); } },
     whip(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? .8 : [1.3, 1.25, 1.2, 1.1, .95][L - 1]) * p.cdMul;
       const dmg = ev ? 42 : [19, 24, 24, 30, 36][L - 1], len = (ev ? 96 : L >= 4 ? 70 : 58) * p.area, hh = ev ? 22 : 15, sides = ev || L >= 3 ? [p.face, -p.face] : [p.face]; let healed = 0;
       sides.forEach((sd, j) => { const x0 = p.x + sd * 6, cx = x0 + sd * len / 2, cy = p.y - 2 - j * 4; EV({ k: 'fx', f: 'slash', x: R(x0), y: R(cy), R: R(sd * len), l: .2, c: ev ? '#ff5a6a' : '#f0e8d8' });
@@ -399,15 +405,15 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
       SFX('hit'); },
     bomb(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? 1.6 : [2.4, 2.2, 2.1, 1.9, 1.7][L - 1]) * p.cdMul;
       const n = ev ? 6 : [1, 1, 2, 2, 3][L - 1], dmg = ev ? 50 : [20, 27, 27, 35, 40][L - 1], Rr = (ev ? 42 : [26, 26, 30, 32, 36][L - 1]) * p.area, T = .75, g = 320;
-      for (let i = 0; i < n; i++) { let tx, ty; if (ev) { const a = i * TAU / n + G.t; tx = p.x + Math.cos(a) * 70; ty = p.y + Math.sin(a) * 52; } else { const e = randomEnemy(); if (!e) { w.t = .3; break; } tx = e.x + rnd(-8, 8); ty = e.y + rnd(-8, 8); }
+      for (let i = 0; i < n; i++) { let tx, ty; if (ev) { const a = i * TAU / n + G.t; tx = p.x + Math.cos(a) * 70; ty = p.y + Math.sin(a) * 52; } else { const e = randomEnemy(p, p.range * 1.1); if (!e) { w.t = .3; break; } tx = e.x + rnd(-8, 8); ty = e.y + rnd(-8, 8); }
         tx = clamp(tx, IN.x0 + 8, IN.x1 - 8); ty = clamp(ty, IN.y0 + 8, IN.y1 - 8); G.projs.push({ owner: p, x: p.x, y: p.y - 4, vx: (tx - p.x) / T, vy: (ty - p.y + 4) / T - .5 * g * T, grav: g, dmg, explode: Rr, fuse: true, life: T, img: 'bomb', r: 4, pierce: 1, kb: 0, rot: 0, spin: 9, hit: new Set() }); } },
     boomerang(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? 1 : [1.7, 1.6, 1.5, 1.35, 1.25][L - 1]) * p.cdMul;
-      const n = ev ? 4 : [1, 1, 2, 2, 3][L - 1], dmg = ev ? 30 : [12, 16, 16, 21, 24][L - 1], sp = ev ? 260 : L >= 4 ? 230 : 200; const tg = nearest(p.x, p.y, 200);
+      const n = ev ? 4 : [1, 1, 2, 2, 3][L - 1], dmg = ev ? 30 : [12, 16, 16, 21, 24][L - 1], sp = ev ? 260 : L >= 4 ? 230 : 200; const tg = nearest(p.x, p.y, p.range); if (!tg && !ev) { w.t = .2; return; }
       const base = tg ? Math.atan2(tg.y - p.y, tg.x - p.x) : Math.atan2(p.dir.y, p.dir.x);
-      for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * (ev ? TAU / 4 : .35); G.projs.push({ owner: p, x: p.x, y: p.y - 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sp, dmg, boom: true, bt: 0, out: .55, life: 3, img: 'boomer', r: ev ? 8 : 5, big: ev ? 1 : 0, pierce: 999, kb: 40, rot: 0, spin: 16, hit: new Set() }); } },
+      for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * (ev ? TAU / 4 : .35); G.projs.push({ owner: p, x: p.x, y: p.y - 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sp, dmg, boom: true, bt: 0, out: Math.max(.3, p.range * .95 / sp), life: 3, img: 'boomer', r: ev ? 8 : 5, big: ev ? 1 : 0, pierce: 999, kb: 40, rot: 0, spin: 16, hit: new Set() }); } },
     chain(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? .8 : [1.15, 1.1, 1.05, .95, .85][L - 1]) * p.cdMul;
       const jumps = ev ? 10 : [3, 4, 4, 5, 6][L - 1], dmg = ev ? 30 : [17, 19, 24, 24, 30][L - 1]; let any = false;
-      for (let c = 0; c < (ev ? 2 : 1); c++) { let e = c === 0 ? nearest(p.x, p.y, 230) : randomEnemy(), px0 = p.x, py0 = p.y - 6; const done = new Set();
+      for (let c = 0; c < (ev ? 2 : 1); c++) { let e = c === 0 ? nearest(p.x, p.y, p.range * 1.1) : randomEnemy(p, p.range * 1.1), px0 = p.x, py0 = p.y - 6; const done = new Set();
         for (let j = 0; j < jumps && e; j++) { done.add(e); any = true; EV({ k: 'fx', f: 'line', x: R(px0), y: R(py0), x2: R(e.x), y2: R(e.y), l: .2, c: ev ? '#c890ff' : '#9ae0ff' }); hit(e, dmg, { kb: 15 }, p); px0 = e.x; py0 = e.y;
           let nb = null, bd = 90 * 90; query(px0, py0, 90, o => { if (!done.has(o) && !o.dead) { const d = d2(o, px0, py0); if (d < bd) { bd = d; nb = o; } } }); e = nb; } }
       if (any) SFX('zap'); else w.t = .3; },
@@ -452,13 +458,13 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
       for (const t of p.tempW) t.life -= dt; p.tempW = p.tempW.filter(t => t.life > 0);
     }
     if (G.transT > 0) { G.transT -= dt; if (G.transT <= 0) nextZone(); }
-    G.hold = (!G.inf && G.wave >= LAST_WAVE) || (G.wave % WAVES_PER_ZONE === 0 && G.wave > 0 && !!G.gateBoss);
+    G.hold = (!G.inf && G.wave >= LAST_WAVE) || (G.wave > 0 && isGate(G.wave) && !!G.gateBoss);
     if (G.transT <= 0 && G.t >= G.nextWave) {
       if (G.hold) G.nextWave = G.t + 1;
       else { G.nextWave = G.t + 45; G.wave++;
         if (G.wave % LAST_WAVE === 0) { horde(); spawnFinal(); if (G.inf) G.gateBoss = G.boss; }
-        else if (G.wave % 5 === 0) { horde(); spawnBoss(); if (G.wave % WAVES_PER_ZONE === 0) G.gateBoss = G.boss; }
-        else { const wz = (G.wave - 1) % WAVES_PER_ZONE; EV({ k: 'banner', a: 'VAGUE ' + G.wave + (G.inf ? '' : '/' + LAST_WAVE), b: G.wave === 1 ? 'Les monstres sortent des bois…' : wz === 0 ? MAP.name : 'Une horde approche !' }); if (G.wave > 1) horde(); if (G.wave % 5 === 3) spawnEvent(); } } }
+        else if (G.wave % 5 === 0) { horde(); spawnBoss(); if (isGate(G.wave)) G.gateBoss = G.boss; }
+        else { const wz = [1, 11, 21].includes(wcyc(G.wave)) ? 0 : 1; EV({ k: 'banner', a: 'VAGUE ' + G.wave + (G.inf ? '' : '/' + LAST_WAVE), b: G.wave === 1 ? 'Les monstres sortent des bois…' : wz === 0 ? MAP.name : 'Une horde approche !' }); if (G.wave > 1) horde(); if (G.wave % 5 === 3) spawnEvent(); } } }
     if (G.transT <= 0) G.spawnT -= dt; const iv = Math.max(.06, 1.4 / (1 + G.t / 45) / (1 + .6 * (nP() - 1)) / DF.spawn / (MOD === 'swarm' ? 1.5 : 1)); while (G.spawnT <= 0) { G.spawnT += iv; spawnAtGate(pickType()); }
     for (let i = 0; i < 4; i++) G.gfl[i] -= dt; trapsUpdate(dt); eventUpdate(dt);
     for (const q of G.portals) { q.t -= dt; if (q.t <= 0) { q.dead = true; if (G.enemies.length < maxE() + 40) { const e = makeEnemy(q.type, q.x, q.y); if (q.elite) mkElite(e); if (q.sent) e.sent = true; G.enemies.push(e); EV({ k: 'puff', x: R(q.x), y: R(q.y), c: '#b070ff', n: 6 }); } } } G.portals = G.portals.filter(q => !q.dead);
@@ -468,6 +474,10 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
       const tp = nearestPlayer(e.x, e.y); if (!tp) break;
       const dx = tp.x - e.x, dy = tp.y - e.y, d = Math.hypot(dx, dy) || 1; let sp = e.spd, vx = dx / d, vy = dy / d; if (e.slow > 0) { e.slow -= dt; sp *= e.boss ? .75 : .5; }
       if (e.boss) [vx, vy, sp] = bossAI(e, dx, dy, d, dt);
+      else if (e.atk) { const mid = e.atk === 'mid', keep = mid ? 70 : 125, reach = mid ? 125 : 195;
+        if (mid) { if (d < keep) sp *= .15; } else { if (d < keep - 20) { vx = -vx; vy = -vy; sp *= .8; } else if (d < keep + 30) { const px = -dy / d, py = dx / d, sd = Math.sin(e.ph) > 0 ? 1 : -1; vx = px * sd; vy = py * sd; sp *= .45; } }
+        e.sht -= dt; if (e.tele > 0) { e.tele -= dt; sp *= .2; if (e.tele <= 0 && d < reach + 30 && G.eprojs.length < 140) { const a = Math.atan2(dy, dx); eShoot(e.x, e.y - 3, a, mid ? 88 : 108, e.dmg * (mid ? .6 : .7), e.pj, 3); if (e.elite) { eShoot(e.x, e.y - 3, a + .25, mid ? 88 : 108, e.dmg * .6, e.pj, 3); eShoot(e.x, e.y - 3, a - .25, mid ? 88 : 108, e.dmg * .6, e.pj, 3); } } }
+        else if (e.sht <= 0 && d < reach) { e.sht = (mid ? 3 : 3.8) * rnd(.85, 1.2); e.tele = .4; } }
       if (e.type === 'bat' || e.type === 'imp' || e.type === 'wraith' || e.type === 'frostbat' || e.type === 'icesprite') { const w = Math.sin(G.t * 6 + e.ph) * .6; const ox = -vy * w, oy = vx * w; vx += ox; vy += oy; }
       e.x = clamp(e.x + (vx * sp + e.kbx) * dt, IN.x0 + e.r, IN.x1 - e.r); e.y = clamp(e.y + (vy * sp + e.kby) * dt, IN.y0 + e.r * .5, IN.y1 - e.r * .5);
       const dec = Math.min(1, 9 * dt); e.kbx -= e.kbx * dec; e.kby -= e.kby * dec; if (Math.abs(dx) > 1) e.face = dx < 0 ? -1 : 1;
@@ -516,7 +526,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
       return [p.id, HERO_IDS.indexOf(p.hero), R(p.x), R(p.y), p.face, Math.ceil(p.hp), Math.ceil(p.maxHp), p.lvl,
         (p.moving ? 1 : 0) | (p.inv > 0 ? 2 : 0) | (p.down ? 4 : 0) | (p.choices && !G.solo ? 8 : 0) | (p.critBuff > 0 ? 16 : 0) | (sh && sh.evo ? 32 : 0) | (p.dashT > 0 ? 64 : 0) | (p.afk ? 128 : 0),
         Math.round(p.rev * 10), sh && sh.pos ? sh.pos.flatMap(q => [R(q[0]), R(q[1])]) : 0, ws && ws.pos ? ws.pos.flatMap(q => [R(q[0]), R(q[1]), q[2] ? 1 : 0]) : 0, au && au.r ? R(au.r) : 0, p.name, p.weapons.frost && p.weapons.frost.evo ? R(p.weapons.frost.r || 0) : 0, p.skin]; });
-    const E = []; for (const e of G.enemies) { if (e.dead) continue; E.push(e.id, ETYPE_IDS.indexOf(e.type), R(e.x), R(e.y), (e.face < 0 ? 1 : 0) | (e.flash > 0 ? 2 : 0) | (e.boss && e.tele > 0 ? 4 : 0) | (e.boss ? 8 : 0) | (e.elite ? 16 : 0)); } s.E = E;
+    const E = []; for (const e of G.enemies) { if (e.dead) continue; E.push(e.id, ETYPE_IDS.indexOf(e.type), R(e.x), R(e.y), (e.face < 0 ? 1 : 0) | (e.flash > 0 ? 2 : 0) | (e.tele > 0 ? 4 : 0) | (e.boss ? 8 : 0) | (e.elite ? 16 : 0)); } s.E = E;
     const T = []; for (const tr of G.traps) T.push(TRAP_IDS.indexOf(tr.k), tr.x, tr.y, tr.k === 'spikes' ? tr.on : tr.k === 'grave' ? (tr.t < 1.5 ? 1 : 0) : tr.k === 'fire' || tr.k === 'icicle' ? (tr.t < 1.3 ? 1 : 0) : tr.k === 'frostvent' ? tr.on : 0); s.T = T;
     const ev = G.event; s.X = ev ? [EVENT_IDS.indexOf(ev.k), ev.x, ev.y, Math.round(clamp(ev.prog / ev.need, 0, 1) * 100), Math.ceil(ev.life), ev.price] : 0;
     s.bl = G.bless ? [BLESS.findIndex(b => b.id === G.bless.k), Math.ceil(G.bless.t)] : 0;
@@ -536,7 +546,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     EV({ k: 'banner', a: 'RENFORTS ENNEMIS !', b: "L'équipe adverse vous envoie " + made + ' monstres' }); EV({ k: 'shake', v: 4 }); SFX('boss'); }
   function report(p) { return { dmg: Math.round(p.dmg), taken: Math.round(p.taken), healed: Math.round(p.healed), revs: p.revs, by: Object.entries(p.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, Math.round(v)]) }; }
   function meState(id) { const p = find(id); if (!p) return null;
-    return { id, rr: p.rerolls, dc: Math.max(0, Math.round(p.dashCd / 2.2 * 100)), lvl: G.lvl,  xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed,  kills: p.kills,
+    return { id, rg: Math.round(p.range * (p.hero === 'orin' ? 1 + .015 * p.lvl : 1)), rr: p.rerolls, dc: Math.max(0, Math.round(p.dashCd / 2.2 * 100)), lvl: G.lvl,  xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed,  kills: p.kills,
       w: Object.entries(p.weapons).map(([k, w]) => [k, w.lvl, w.evo ? 1 : 0]), ps: Object.entries(p.passives), ch: p.choices, cs: p.cs || 0, ct: p.choices ? Math.ceil(p.chooseT) : 0 }; }
 
   genTraps();

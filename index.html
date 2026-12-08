@@ -143,6 +143,7 @@ input.code{width:130px;text-transform:uppercase;text-align:center;letter-spacing
 @media (max-width:700px){.maps:not(.sm) .mapb span{display:none}.maps:not(.sm) .mapb b{font-size:8px}}
 .mapb:hover,.mapb:focus-visible{box-shadow:inset 0 0 0 3px var(--gold),0 5px 0 #07050b;outline:none}
 .mapb.sel{box-shadow:inset 0 0 0 3px var(--gold),0 0 22px rgba(232,197,71,.3),0 5px 0 #07050b}
+.mapb.wlock img{filter:grayscale(1) brightness(.5)}.mapb.wlock{opacity:.7}
 .mapb:disabled{cursor:default;opacity:.55}.mapb.sel:disabled{opacity:1}
 .maps.sm .mapb img{width:72px;height:41px}
 @media (max-height:520px){.maps{margin-bottom:8px;gap:8px}.mapb{padding:4px 10px 4px 4px}.mapb img{width:64px;height:36px}.mapb span{display:none}.mapb b{font-size:9px;margin:0}}
@@ -225,7 +226,7 @@ table.res img{width:24px;height:24px;image-rendering:pixelated;vertical-align:mi
 <div id="menu" class="screen dim">
   <div class="wrap">
     <h1 class="title px">VALOMBRE</h1>
-    <p class="sub">Choisis un monde, traverse ses 3 zones de 10 vagues et terrasse son boss final. Seul ou à quatre.</p>
+    <p class="sub">Choisis un monde, traverse ses 3 zones et terrasse son boss final à la vague 25. Termine un monde pour débloquer le suivant. Seul ou à quatre.</p>
     <div class="who">Joueur : <b class="px" id="whoName">—</b><button class="btn" id="bRename">Changer de pseudo</button><button class="btn" id="bOpts">Options</button><button class="btn gold" id="bShop">Boutique</button><button class="btn" id="bBoard">Classement</button><button class="btn" id="bAch">Succès</button><button class="btn gold" id="bDaily">Défi du jour</button></div>
     <div class="maps" id="maps"></div>
     <div class="dfrow"><div class="tabs" id="diffs"></div><button class="btn" id="bInf">Mode Infini : non</button></div><p class="dfd" id="diffD"></p>
@@ -288,6 +289,7 @@ table.res img{width:24px;height:24px;image-rendering:pixelated;vertical-align:mi
     <label>Effets sonores <input type="range" id="oSfx" min="0" max="100"></label>
     <label class="ck"><input type="checkbox" id="oVib"> Vibrations</label>
     <label class="ck"><input type="checkbox" id="oNums"> Afficher les chiffres de dégâts</label>
+    <label class="ck"><input type="checkbox" id="oRange"> Afficher ma portée d'attaque (cercle)</label>
     <label class="ck"><input type="checkbox" id="oLow"> Mode économie (moins d'effets, pour la batterie)</label>
   </div>
   <button class="btn" id="bTuto" style="margin-bottom:10px">Revoir le didacticiel (prochaine partie solo)</button>
@@ -669,7 +671,7 @@ addEventListener('resize',resize);resize();
 
 /* ---------- son ---------- */
 let AC=null,muted=false,musG=null,sfxG=null,NB=null;const lastS={};
-const OPT={mus:.6,sfx:.8,vib:1,nums:1,lowq:0};try{Object.assign(OPT,JSON.parse(localStorage.getItem('valombre_opts')||'{}'));}catch(e){}
+const OPT={mus:.6,sfx:.8,vib:1,nums:1,lowq:0,range:1};try{Object.assign(OPT,JSON.parse(localStorage.getItem('valombre_opts')||'{}'));}catch(e){}
 function saveOpts(){try{localStorage.setItem('valombre_opts',JSON.stringify(OPT));}catch(e){}applyVol();}
 function ensureAC(){if(AC){if(AC.state==='suspended')AC.resume();return true;}try{AC=new (window.AudioContext||window.webkitAudioContext)();
  musG=AC.createGain();sfxG=AC.createGain();musG.connect(AC.destination);sfxG.connect(AC.destination);
@@ -814,7 +816,9 @@ SPR.f_queen=S(['....k..k..k..k......', '....kCkkCkkCkk......', '....kCCCCCCCCk..
 
 const BSC={f_queen:3,b_orc:3,b_lich:3,b_slime:3.5,b_demon:3,b_golem:3,f_dragon:3,f_lord:3},BCROWN={b_orc:1,b_slime:1,f_lord:1};
 const EIMG={orb:px(["..kk..",".kPOk.","kPOOPk","kPOOPk",".kPPk.","..kk.."],{P:'#9a50e0',O:'#f0d0ff'}),fire:IMG.fire,rock:px([".kkk.","kGHGk","kGGgk","kggGk",".kkk."],{g:'#5f6672',G:'#8a919c',H:'#c8ced6'})};
-const EGLOW={orb:'rgba(176,96,255,.35)',fire:'rgba(255,120,40,.35)',rock:'rgba(0,0,0,0)',shard:'rgba(140,220,255,.35)'};EIMG.shard=px(["..k..",".kCk.","kCWCk",".kCk.","..k.."],{C:'#9ae0ff',W:'#ffffff'});
+const EGLOW={orb:'rgba(176,96,255,.35)',fire:'rgba(255,120,40,.35)',rock:'rgba(0,0,0,0)',shard:'rgba(140,220,255,.35)'};EIMG.bone=px(["k...k","kwkwk",".kwk.","kwkwk","k...k"],{w:'#e8e0d0'});EIMG.spit=px([".kk.","kGgk","kggk",".kk."],{G:'#c8ff6a',g:'#6ab02a'});EIMG.snow=px([".kkk.","kWWwk","kWwwk",".kkk."],{W:'#ffffff',w:'#c8dcf0'});
+EGLOW.bone='rgba(0,0,0,0)';EGLOW.spit='rgba(140,230,60,.3)';EGLOW.snow='rgba(220,240,255,.3)';
+EIMG.shard=px(["..k..",".kCk.","kCWCk",".kCk.","..k.."],{C:'#9ae0ff',W:'#ffffff'});
 
 /* Terres de Cendrenoire : monstres */
 SPR.ashgob=S([".k........k.",".kgk.kkk.kgk","..kgkGGGkgk.","...kGeGeGk..","...kGGGGGk..","...kkgwgkk..","..kbBBBBBk..",".kGkbBBBkGkb",".kGkbBBBkGkB","..k.kbbbk.kB","....kg.gk...","...kgk.kgk..","...kkk.kkk.."],{g:'#4a4550',G:'#7a7480',e:'#ff5020',b:'#3a2a22',B:'#5a3a2a',w:'#e8e0c8'});
@@ -875,7 +879,7 @@ function render(t){cam.x=0;cam.y=0;
  drawEvent(t);
  const ents=v.E.concat(v.P);ents.sort((a,b)=>a.y-b.y);
  for(const e of ents){
-  if(e.isP){const s=skinSpr(e.hero,e.skin),mine=e.id===myId;shadow(e.x,e.y+7,5);
+  if(e.isP){const s=skinSpr(e.hero,e.skin),mine=e.id===myId;if(mine&&me&&me.rg&&!e.down&&OPT.range!==0){ctx.save();ctx.strokeStyle='rgba(255,236,160,.6)';ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.arc(Math.round(e.x-cam.x)+.5,Math.round(e.y-cam.y)+.5,me.rg,0,TAU);ctx.stroke();ctx.restore();}shadow(e.x,e.y+7,5);
    if(e.down){ctx.globalAlpha=.5;drawSpr(s,e.x,e.y+3,e.face,true,1);ctx.globalAlpha=1;
     if(e.rev>0){ctx.strokeStyle='#7cf08a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(Math.round(e.x-cam.x),Math.round(e.y-cam.y),12,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,e.rev/2.5));ctx.stroke();}
     drawText({x:e.x,y:e.y-16,s:'!',c:Math.floor(t/250)%2?'#ff5a4a':'#ffe080',life:1});continue;}
@@ -988,7 +992,7 @@ function buildMenu(){$('heroes').innerHTML=HEROES.map((h,i)=>{let b=null;try{b=J
 $('heroes').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;if(!heroOk(c.dataset.h)){showErr('Héros verrouillé : débloque-le dans la Boutique.');return;}heroSel=c.dataset.h;savePrefs();sfx('gem');buildMenu();});
 function toMenu(){lastNet=null;reco=null;$('reco').classList.add('hidden');if(ws&&ws.readyState===1)wsSend({t:'leave'});mode=null;state='menu';resetView();hideAll();$('hud').classList.add('hidden');$('menu').classList.remove('hidden');buildMenu();}
 let dailyRun=null;
-function startSolo(D){dailyRun=D&&D.date?D:null;if(!heroOk(heroSel))heroSel='brakk';savePrefs();mode='solo';resetView();game=dailyRun?VC.createGame(true,D.world,{diff:D.diff,mod:D.mod}):VC.createGame(true,mapSel,{diff:diffSel,inf:infSel});myId=1;game.addPlayer(1,myName(),dailyRun?D.hero:heroSel,META.up,META.skin);state='play';hideAll();
+function startSolo(D){dailyRun=D&&D.date?D:null;if(!dailyRun&&!worldOk(mapSel))mapSel='w1';if(!heroOk(heroSel))heroSel='brakk';savePrefs();mode='solo';resetView();game=dailyRun?VC.createGame(true,D.world,{diff:D.diff,mod:D.mod}):VC.createGame(true,mapSel,{diff:diffSel,inf:infSel});myId=1;game.addPlayer(1,myName(),dailyRun?D.hero:heroSel,META.up,META.skin);state='play';hideAll();
  $('hud').classList.remove('hidden');$('team').innerHTML='';$('roomtag').textContent='';$('paused').classList.add('hidden');applySnap(game.snapshot(),game.meState(1));tutoStart();}
 function soloOver(){state='over';const G=game.G,p=G.players[0];try{fetch('/api/score',{method:'POST',body:JSON.stringify({name:myName(),token,world:VC.WORLDS[G.wi].id,hero:p.hero,wave:Math.max(1,G.wave),kills:G.kills,time:Math.floor(G.t),win:!!G.win,diff:G.diff,inf:G.inf,daily:dailyRun?dailyRun.date:undefined})}).catch(()=>{});}catch(e){}const score=Math.floor(G.t)*5+G.kills*10+p.lvl*50;let prevB=null,rec=false;
  try{prevB=JSON.parse(localStorage.getItem('valombre_best_'+p.hero)||'null');if(!prevB||score>prevB.score){rec=true;localStorage.setItem('valombre_best_'+p.hero,JSON.stringify({score,time:Math.floor(G.t),kills:G.kills}));}}catch(e){}
@@ -1027,10 +1031,10 @@ $('bEmote').onclick=()=>$('emotes').classList.toggle('hidden');
 $('emotes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)sendEmote(+b.dataset.e);});
 /* options */
 let optFrom='menu';
-function openOpts(from){optFrom=from;hideAll();$('options').classList.remove('hidden');$('oMus').value=Math.round(OPT.mus*100);$('oSfx').value=Math.round(OPT.sfx*100);$('oVib').checked=!!OPT.vib;$('oNums').checked=!!OPT.nums;$('oLow').checked=!!OPT.lowq;}
+function openOpts(from){optFrom=from;hideAll();$('options').classList.remove('hidden');$('oMus').value=Math.round(OPT.mus*100);$('oSfx').value=Math.round(OPT.sfx*100);$('oVib').checked=!!OPT.vib;$('oRange').checked=OPT.range!==0;$('oNums').checked=!!OPT.nums;$('oLow').checked=!!OPT.lowq;}
 $('bTuto').onclick=()=>{META.tuto=0;saveMeta();$('bTuto').textContent='OK : il s\'affichera à ta prochaine partie solo';};
 $('oMus').oninput=e=>{OPT.mus=e.target.value/100;saveOpts();};$('oSfx').oninput=e=>{OPT.sfx=e.target.value/100;saveOpts();sfx('gem');};
-$('oVib').onchange=e=>{OPT.vib=e.target.checked?1:0;saveOpts();vib(40);};$('oNums').onchange=e=>{OPT.nums=e.target.checked?1:0;saveOpts();};$('oLow').onchange=e=>{OPT.lowq=e.target.checked?1:0;saveOpts();};
+$('oVib').onchange=e=>{OPT.vib=e.target.checked?1:0;saveOpts();vib(40);};$('oNums').onchange=e=>{OPT.nums=e.target.checked?1:0;saveOpts();};$('oRange').onchange=e=>{OPT.range=e.target.checked?1:0;saveOpts();};$('oLow').onchange=e=>{OPT.lowq=e.target.checked?1:0;saveOpts();};
 $('bOptClose').onclick=()=>{$('options').classList.add('hidden');if(optFrom==='pause')$('pause').classList.remove('hidden');else $('menu').classList.remove('hidden');};
 let bdWorld='w1',bdMode='solo';
 async function loadBoard(){$('bdW').innerHTML=VC.WORLDS.map(w=>`<button class="btn${w.id===bdWorld?' sel':''}" data-w="${w.id}">${esc(w.name)}</button>`).join('');
@@ -1079,7 +1083,7 @@ function showLobby(){if(!lobby)return;$('lobby').classList.remove('hidden');$('l
  const slots=[];for(let i=0;i<4;i++){const p=lobby.players[i];slots.push(p?`<div class="pl"><img src="${skinUrl(p.hero,p.skin)}" alt=""><div>${esc(p.name)}${p.id===myId?' (toi)':''}<span class="tag">${lobby.vs?`<i class="tmb t${p.team|0}">${p.team?'ROUGE':'BLEUE'}</i> `:''}${p.id===lobby.host?'HÔTE · ':''}${esc(HEROES.find(h=>h.id===p.hero).name.toUpperCase())}</span></div></div>`:'<div class="pl empty">Place libre</div>');}
  $('lPlayers').innerHTML=slots.join('');const mine=lobby.players.find(p=>p.id===myId);
  $('lHeroes').innerHTML=HEROES.map(h=>`<button class="hp${mine&&mine.hero===h.id?' sel':''}${heroOk(h.id)?'':' lock'}" data-h="${h.id}" title="${esc(h.name)}"><img src="${HEROURL[h.id]}" alt="${esc(h.name)}"></button>`).join('');
- $('lMaps').innerHTML=mapButtons(lobby.map||'plaine',!isHost);$('lDiffs').innerHTML=diffTabs(lobby.diff|0,!isHost);$('lInf').textContent='Mode Infini : '+(lobby.inf?'oui':'non');$('lInf').classList.toggle('on',!!lobby.inf);$('lInf').disabled=!isHost||!!lobby.vs;$('lVs').textContent='Mode Versus : '+(lobby.vs?'oui':'non');$('lVs').classList.toggle('on',!!lobby.vs);$('lVs').disabled=!isHost;$('lTeam').classList.toggle('hidden',!lobby.vs);$('lVsD').classList.toggle('hidden',!lobby.vs);$('lMapHint').textContent=isHost?'(touche pour changer)':'(choisi par l\'hôte)';
+ $('lMaps').innerHTML=mapButtons(lobby.map||'plaine',!isHost,isHost);$('lDiffs').innerHTML=diffTabs(lobby.diff|0,!isHost);$('lInf').textContent='Mode Infini : '+(lobby.inf?'oui':'non');$('lInf').classList.toggle('on',!!lobby.inf);$('lInf').disabled=!isHost||!!lobby.vs;$('lVs').textContent='Mode Versus : '+(lobby.vs?'oui':'non');$('lVs').classList.toggle('on',!!lobby.vs);$('lVs').disabled=!isHost;$('lTeam').classList.toggle('hidden',!lobby.vs);$('lVsD').classList.toggle('hidden',!lobby.vs);$('lMapHint').textContent=isHost?'(touche pour changer)':'(choisi par l\'hôte)';
  $('bStart').classList.toggle('hidden',!isHost);$('lWait').classList.toggle('hidden',isHost);}
 $('lHeroes').addEventListener('click',e=>{const b=e.target.closest('.hp');if(!b||!heroOk(b.dataset.h))return;heroSel=b.dataset.h;savePrefs();wsSend({t:'hero',hero:heroSel});});
 $('bCreate').onclick=()=>{savePrefs();connect(()=>wsSend({t:'create',name:myName(),token,hero:heroOk(heroSel)?heroSel:'brakk',map:mapSel,diff:diffSel,inf:infSel,meta:META.up,skin:META.skin}));};
@@ -1154,7 +1158,7 @@ function awardsHTML(ps){if(!ps||ps.length<2||!ps[0].rep)return'';const top=f=>ps
  const h=top(p=>p.rep.healed);if(h.rep.healed>0)aw.push('💚 Soigneur : '+esc(h.name));const r=top(p=>p.rep.revs);if(r.rep.revs>0)aw.push('🤝 Sauveur : '+esc(r.name));const t=top(p=>p.rep.taken);aw.push('🛡️ Encaisseur : '+esc(t.name));
  return '<div class="awd">'+aw.map(a=>`<span>${a}</span>`).join('')+'</div>';}
 /* ---------- didacticiel (première partie solo) ---------- */
-const TUTO=[['DÉPLACE-TOI','Touches ZQSD ou flèches. Sur téléphone : le joystick apparaît là où tu poses le pouce.'],['TES ARMES ATTAQUENT SEULES','Approche-toi des monstres pour les éliminer, et ramasse l\'or qu\'ils lâchent.'],['ESQUIVE !','Espace, ou le bouton ESQ : un bond rapide pendant lequel tu es invincible.'],['MONTE DE NIVEAU','À chaque niveau, choisis une arme ou un bonus. Arme au niveau 5 + son bonus associé = évolution !'],['SURVIS !','Un boss toutes les 5 vagues, le boss final à la vague 30. Bonne chance !']];
+const TUTO=[['DÉPLACE-TOI','Touches ZQSD ou flèches. Sur téléphone : le joystick apparaît là où tu poses le pouce.'],['TES ARMES ATTAQUENT SEULES','Approche-toi des monstres pour les éliminer, et ramasse l\'or qu\'ils lâchent.'],['ESQUIVE !','Espace, ou le bouton ESQ : un bond rapide pendant lequel tu es invincible.'],['MONTE DE NIVEAU','À chaque niveau, choisis une arme ou un bonus. Arme au niveau 5 + son bonus associé = évolution !'],['SURVIS !','Un boss toutes les 5 vagues, le boss final à la vague 25. Bonne chance !']];
 let tuto=null;function tutoStart(){tuto=(META.tuto===1||dailyRun)?null:{i:0,t:0,x0:null,y0:null,k0:0,l0:0};tutoShow();}
 function tutoShow(){const el=$('tuto');if(!tuto||mode!=='solo'||state!=='play'){el.classList.add('hidden');return;}el.classList.remove('hidden');$('tuT').textContent=(tuto.i+1)+'/'+TUTO.length+' · '+TUTO[tuto.i][0];$('tuD').textContent=TUTO[tuto.i][1];}
 function tutoTick(){if(tuto&&state!=='play'){$('tuto').classList.add('hidden');return;}if(!tuto||mode!=='solo'||!cur||!me)return;const p=cur.Pm.get(myId);if(!p)return;let done=false;
@@ -1209,7 +1213,8 @@ $('bRename').onclick=()=>openNameGate('');
 const worldIdx=id=>{const i=VC.WORLDS.findIndex(w=>w.id===id);return i<0?(id==='cendre'?1:0):i;};
 function menuMi(){const w=VC.WORLDS[worldIdx(state==='lobby'&&lobby?lobby.map:mapSel)];return w.zones[0];}
 const MAPTHUMB=BGS.map(b=>{const c=mk(192,108),x=c.getContext('2d');x.imageSmoothingEnabled=true;x.drawImage(b,0,0,AW,AH,0,0,192,108);return url(c);});
-function mapButtons(sel,dis){const s0=VC.WORLDS[worldIdx(sel)].id;return VC.WORLDS.map(w=>{const fb=VC.BOSSES.find(b=>b.id===w.final);return`<button class="mapb${w.id===s0?' sel':''}" data-m="${w.id}"${dis?' disabled':''}><img src="${MAPTHUMB[w.zones[0]]}" alt=""><div><b>${esc(w.name.toUpperCase())}</b><span>${w.zones.map(z=>esc(VC.MAPS[z].name)).join(' → ')} → ${esc(fb.name.split(',')[0])}</span></div></button>`;}).join('');}
+function worldOk(id){const i=VC.WORLDS.findIndex(w=>w.id===id);return i<=0||!!META.wins[VC.WORLDS[i-1].id];}
+function mapButtons(sel,dis,lockAll){const s0=VC.WORLDS[worldIdx(sel)].id;return VC.WORLDS.map((w,i)=>{const fb=VC.BOSSES.find(b=>b.id===w.final),lk=lockAll!==false&&!worldOk(w.id);return`<button class="mapb${w.id===s0?' sel':''}${lk?' wlock':''}" data-m="${w.id}"${dis?' disabled':''}><img src="${MAPTHUMB[w.zones[0]]}" alt=""><div><b>${lk?'🔒 ':''}${esc(w.name.toUpperCase())}</b><span>${lk?'Termine le '+esc(VC.WORLDS[i-1].name)+' pour le débloquer':w.zones.map(z=>esc(VC.MAPS[z].name)).join(' → ')+' → '+esc(fb.name.split(',')[0])}</span></div></button>`;}).join('');}
 function diffTabs(sel,dis){return VC.DIFFS.map(d=>`<button class="btn${d.id===sel?' sel':''}" data-d="${d.id}"${dis?' disabled':''}>${d.name}</button>`).join('');}
 function buildDiffs(){$('diffs').innerHTML=diffTabs(diffSel,false);$('bInf').textContent='Mode Infini : '+(infSel?'oui':'non');$('bInf').classList.toggle('on',infSel);
  $('diffD').textContent=VC.DIFFS[diffSel].d+(infSel?' · Infini : les vagues ne s\'arrêtent jamais, les zones tournent en boucle':'');}
@@ -1219,9 +1224,9 @@ $('lDiffs').addEventListener('click',e=>{const b=e.target.closest('button[data-d
 $('lInf').onclick=()=>{if(!isHost||!lobby)return;infSel=!lobby.inf;savePrefs();wsSend({t:'map',m:lobby.map,diff:lobby.diff|0,inf:infSel,vs:!!lobby.vs});};
 $('lVs').onclick=()=>{if(!isHost||!lobby)return;wsSend({t:'map',m:lobby.map,diff:lobby.diff|0,inf:false,vs:!lobby.vs});};
 $('lTeam').onclick=()=>{if(!lobby)return;const mp=lobby.players.find(p=>p.id===myId);wsSend({t:'team',v:mp&&mp.team?0:1});};
-function buildMaps(){$('maps').innerHTML=mapButtons(mapSel,false);buildDiffs();}
-$('maps').addEventListener('click',e=>{const b=e.target.closest('.mapb');if(!b)return;mapSel=b.dataset.m;savePrefs();sfx('gem');buildMaps();});
-$('lMaps').addEventListener('click',e=>{const b=e.target.closest('.mapb');if(!b||!isHost)return;mapSel=b.dataset.m;savePrefs();wsSend({t:'map',m:mapSel,diff:lobby.diff|0,inf:!!lobby.inf,vs:!!lobby.vs});});
+function buildMaps(){if(!worldOk(mapSel)){mapSel='w1';savePrefs();}$('maps').innerHTML=mapButtons(mapSel,false);buildDiffs();}
+$('maps').addEventListener('click',e=>{const b=e.target.closest('.mapb');if(!b)return;if(!worldOk(b.dataset.m)){showErr('Monde verrouillé : termine d\'abord le monde précédent (bats son boss final).');return;}mapSel=b.dataset.m;savePrefs();sfx('gem');buildMaps();});
+$('lMaps').addEventListener('click',e=>{const b=e.target.closest('.mapb');if(!b||!isHost)return;if(!worldOk(b.dataset.m)){showErr('Monde verrouillé : termine d\'abord le monde précédent.');return;}mapSel=b.dataset.m;savePrefs();wsSend({t:'map',m:mapSel,diff:lobby.diff|0,inf:!!lobby.inf,vs:!!lobby.vs});});
 buildMaps();
 /* ---------- boucle ---------- */
 let last=performance.now();
@@ -1232,7 +1237,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='2.4',VDATE='9 déc. 2026',VNOTE='mode Versus : 2 équipes, 2 arènes';
+const VERSION='2.5',VDATE='9 déc. 2026',VNOTE='monstres à distance · portée des héros · 25 vagues · mondes à débloquer';
 $('ver').textContent='VERSION '+VERSION+' · '+VDATE+' · '+VNOTE;
 buildMenu();showWho();if(!myNameV)openNameGate('');
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);
