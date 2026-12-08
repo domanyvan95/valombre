@@ -77,7 +77,7 @@ function startGame(room) {
 }
 
 wss.on('connection', ws => {
-  const c = { id: nextId++, ws, name: 'Joueur', hero: 'brakk', room: null, alive: true, msgs: 0 };
+  let c = { id: nextId++, ws, name: 'Joueur', hero: 'brakk', room: null, alive: true, msgs: 0, gone: 0 };
   ws.on('pong', () => { c.alive = true; });
   ws.on('message', raw => {
     if (++c.msgs > 200) return; // anti-flood (remis à zéro chaque seconde)
@@ -114,14 +114,33 @@ wss.on('connection', ws => {
       case 'pick': if (room && room.game) room.game.choose(c.id, m.i | 0); break;
       case 'speed': if (room && room.host === c.id && SPEEDS.includes(m.v)) room.speed = m.v; break;
       case 'pause': if (room && room.host === c.id && room.state === 'play') room.paused = !!m.v; break;
+      case 'dash': if (room && room.game) room.game.dash(c.id); break;
+      case 'emote': if (room && room.game) room.game.emote(c.id, m.i | 0); break;
+      case 'list': send(ws, { t: 'rooms', rooms: [...rooms.values()].filter(r => r.state === 'lobby' && r.clients.length < MAX_PLAYERS && !r.priv).slice(0, 12).map(r => { const h = r.clients.find(x => x.id === r.host); return { code: r.code, host: h ? h.name : '?', world: r.map, n: r.clients.length }; }) }); break;
+      case 'resume': {
+        if (room) return;
+        const r = rooms.get(String(m.code || '').toUpperCase().trim()), tok = String(m.token || '');
+        const oc = r && tok && r.clients.find(x => x.token === tok && x.gone);
+        if (!oc) { send(ws, { t: 'err', msg: 'Impossible de reprendre la partie (elle est peut-être terminée).', resumeFail: true }); return; }
+        if (wss.clientsInfo) wss.clientsInfo.delete(c);
+        oc.ws = ws; oc.gone = 0; oc.alive = true; c = oc; if (wss.clientsInfo) wss.clientsInfo.add(oc);
+        if (r.game) r.game.setAfk(oc.id, false);
+        send(ws, { t: 'you', id: oc.id }); send(ws, lobbyMsg(r)); if (r.state === 'play') send(ws, { t: 'start', resumed: true });
+        break;
+      }
       case 'leave': leave(c); break;
       case 'ping': send(ws, { t: 'pong' }); break;
     }
   });
-  ws.on('close', () => leave(c));
+  ws.on('close', () => {
+    if (c.ws !== ws) return;
+    const room = c.room;
+    // en pleine partie : on garde la place du joueur 60 s pour qu'il puisse revenir
+    if (room && room.state === 'play' && room.game && c.token) { c.gone = Date.now(); room.game.setAfk(c.id, true); return; }
+    leave(c); if (wss.clientsInfo) wss.clientsInfo.delete(c);
+  });
   ws.on('error', () => {});
   wss.clientsInfo = wss.clientsInfo || new Set(); wss.clientsInfo.add(c);
-  ws.on('close', () => wss.clientsInfo.delete(c));
 });
 
 // Simulation 30 fois par seconde, envoi de l'état 15 fois par seconde
@@ -141,10 +160,15 @@ setInterval(() => {
       const G = g.G;
       broadcast(room, { t: 'over', win: G.win ? 1 : 0, world: Core.WORLDS[G.wi].name, zone: G.zone, time: Math.floor(G.t), wave: Math.max(1, G.wave), kills: G.kills, players: G.players.map(p => ({ name: p.name, hero: p.hero, kills: p.kills, lvl: p.lvl })) });
       room.state = 'lobby'; room.game = null;
+      for (const x of [...room.clients]) if (x.gone) { leave(x); if (wss.clientsInfo) wss.clientsInfo.delete(x); }
+      if (!rooms.has(room.code)) continue;
       broadcast(room, lobbyMsg(room));
     }
   }
 }, 1000 / 30);
+
+// Joueurs déconnectés depuis plus de 60 s : on libère leur place
+setInterval(() => { const now = Date.now(); for (const r of rooms.values()) for (const x of [...r.clients]) if (x.gone && now - x.gone > 60000) { leave(x); if (wss.clientsInfo) wss.clientsInfo.delete(x); } }, 5000);
 
 // Anti-flood + maintien des connexions (Render coupe les connexions inactives)
 setInterval(() => { if (wss.clientsInfo) for (const c of wss.clientsInfo) c.msgs = 0; }, 1000);
