@@ -1,0 +1,17 @@
+{
+  "name": "valombre-online",
+  "version": "1.0.0",
+  "description": "Valombre — jeu de survie pixel art en coopération en ligne (4 joueurs)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

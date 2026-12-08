@@ -1,0 +1,141 @@
+// Valombre — serveur de jeu en ligne (coopération, 4 joueurs max, salons à code)
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { WebSocketServer } = require('ws');
+const Core = require('./core.js');
+
+const PORT = process.env.PORT || 3000;
+const PUB = __dirname;
+const PUBLIC_FILES = new Set(['/index.html', '/core.js']);
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
+const SPEEDS = [1, 1.5, 2, 3];
+const MAX_PLAYERS = 4;
+
+const server = http.createServer((req, res) => {
+  let u = '/';
+  try { u = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { /* url invalide */ }
+  if (u === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); return; }
+  if (u === '/') u = '/index.html';
+  if (!PUBLIC_FILES.has(u)) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Introuvable'); return; }
+  const file = path.normalize(path.join(PUB, u));
+  if (!file.startsWith(PUB)) { res.writeHead(403); res.end(); return; }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Introuvable'); return; }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(data);
+  });
+});
+
+const wss = new WebSocketServer({ server, maxPayload: 4096 });
+const rooms = new Map();
+let nextId = 1;
+
+function makeCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let c;
+  do { c = ''; for (let i = 0; i < 4; i++) c += A[(Math.random() * A.length) | 0]; } while (rooms.has(c));
+  return c;
+}
+function send(ws, o) { if (ws.readyState === 1) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); }
+function cleanName(n) { n = String(n || '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 14); return n || 'Joueur'; }
+function cleanHero(h) { return Core.HERO_IDS.includes(h) ? h : 'brakk'; }
+function lobbyMsg(room) {
+  return { t: 'lobby', code: room.code, host: room.host, state: room.state, players: room.clients.map(c => ({ id: c.id, name: c.name, hero: c.hero })) };
+}
+function broadcast(room, o) { const m = typeof o === 'string' ? o : JSON.stringify(o); for (const c of room.clients) send(c.ws, m); }
+
+function leave(c) {
+  const room = c.room; if (!room) return;
+  c.room = null;
+  room.clients = room.clients.filter(x => x !== c);
+  if (room.game) room.game.removePlayer(c.id);
+  if (!room.clients.length) { rooms.delete(room.code); return; }
+  if (room.host === c.id) room.host = room.clients[0].id;
+  broadcast(room, lobbyMsg(room));
+}
+function startGame(room) {
+  room.game = Core.createGame(false);
+  for (const c of room.clients) room.game.addPlayer(c.id, c.name, c.hero);
+  room.state = 'play'; room.paused = false; room.speed = 1; room.tick = 0;
+  broadcast(room, { t: 'start' });
+}
+
+wss.on('connection', ws => {
+  const c = { id: nextId++, ws, name: 'Joueur', hero: 'brakk', room: null, alive: true, msgs: 0 };
+  ws.on('pong', () => { c.alive = true; });
+  ws.on('message', raw => {
+    if (++c.msgs > 200) return; // anti-flood (remis à zéro chaque seconde)
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    if (!m || typeof m.t !== 'string') return;
+    const room = c.room;
+    switch (m.t) {
+      case 'create': {
+        if (room) return;
+        c.name = cleanName(m.name); c.hero = cleanHero(m.hero);
+        const r = { code: makeCode(), clients: [c], host: c.id, state: 'lobby', game: null, speed: 1, paused: false, tick: 0 };
+        rooms.set(r.code, r); c.room = r;
+        send(ws, { t: 'you', id: c.id }); broadcast(r, lobbyMsg(r));
+        break;
+      }
+      case 'join': {
+        if (room) return;
+        const r = rooms.get(String(m.code || '').toUpperCase().trim());
+        if (!r) { send(ws, { t: 'err', msg: 'Aucune partie avec ce code.' }); return; }
+        if (r.state !== 'lobby') { send(ws, { t: 'err', msg: 'Cette partie a déjà commencé. Attends la fin ou crée la tienne.' }); return; }
+        if (r.clients.length >= MAX_PLAYERS) { send(ws, { t: 'err', msg: 'La partie est complète (4 joueurs).' }); return; }
+        c.name = cleanName(m.name); c.hero = cleanHero(m.hero);
+        r.clients.push(c); c.room = r;
+        send(ws, { t: 'you', id: c.id }); broadcast(r, lobbyMsg(r));
+        break;
+      }
+      case 'hero': if (room && room.state === 'lobby') { c.hero = cleanHero(m.hero); broadcast(room, lobbyMsg(room)); } break;
+      case 'start': if (room && room.host === c.id && room.state === 'lobby') startGame(room); break;
+      case 'in': if (room && room.game) room.game.setInput(c.id, m.x, m.y); break;
+      case 'pick': if (room && room.game) room.game.choose(c.id, m.i | 0); break;
+      case 'speed': if (room && room.host === c.id && SPEEDS.includes(m.v)) room.speed = m.v; break;
+      case 'pause': if (room && room.host === c.id && room.state === 'play') room.paused = !!m.v; break;
+      case 'leave': leave(c); break;
+      case 'ping': send(ws, { t: 'pong' }); break;
+    }
+  });
+  ws.on('close', () => leave(c));
+  ws.on('error', () => {});
+  wss.clientsInfo = wss.clientsInfo || new Set(); wss.clientsInfo.add(c);
+  ws.on('close', () => wss.clientsInfo.delete(c));
+});
+
+// Simulation 30 fois par seconde, envoi de l'état 15 fois par seconde
+const DT = 1 / 30;
+setInterval(() => {
+  for (const room of rooms.values()) {
+    if (room.state !== 'play' || !room.game) continue;
+    const g = room.game;
+    if (!room.paused) { const n = Math.ceil(room.speed); for (let i = 0; i < n; i++) g.update(DT * room.speed / n); }
+    room.tick++;
+    if (room.tick % 2 === 0 || g.G.over) {
+      const s = g.snapshot(); s.sp = room.speed; s.pa = room.paused ? 1 : 0; s.h = room.host;
+      const body = JSON.stringify(s).slice(1);
+      for (const c of room.clients) send(c.ws, '{"t":"s","me":' + JSON.stringify(g.meState(c.id)) + ',' + body);
+    }
+    if (g.G.over) {
+      const G = g.G;
+      broadcast(room, { t: 'over', time: Math.floor(G.t), wave: Math.max(1, G.wave), kills: G.kills, players: G.players.map(p => ({ name: p.name, hero: p.hero, kills: p.kills, lvl: p.lvl })) });
+      room.state = 'lobby'; room.game = null;
+      broadcast(room, lobbyMsg(room));
+    }
+  }
+}, 1000 / 30);
+
+// Anti-flood + maintien des connexions (Render coupe les connexions inactives)
+setInterval(() => { if (wss.clientsInfo) for (const c of wss.clientsInfo) c.msgs = 0; }, 1000);
+setInterval(() => {
+  if (!wss.clientsInfo) return;
+  for (const c of wss.clientsInfo) {
+    if (!c.alive) { try { c.ws.terminate(); } catch (e) { /* déjà fermé */ } continue; }
+    c.alive = false; try { c.ws.ping(); } catch (e) { /* ignore */ }
+  }
+}, 25000);
+
+server.listen(PORT, () => console.log('Valombre en ligne sur le port ' + PORT));
