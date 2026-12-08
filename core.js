@@ -164,7 +164,7 @@ const xpMul = lvl => 1 / (1 + .08 * (lvl - 1));
 
 function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.some(m => m.id === opts.mod) ? opts.mod : null; const DF = DIFFS[Math.max(0, Math.min(2, opts.diff | 0))];
   const WI = worldOf(worldId), WORLD = WORLDS[WI]; let MI = WORLD.zones[0], MAP = MAPS[MI];
-  const G = { solo, mod: MOD, bossKills: 0, eliteKills: 0, evUsed: 0, diff: DF.id, inf: !!opts.inf, gold: 0, traps: [], event: null, bless: null, lastEv: null, world: WORLD.id, wi: WI, zone: 0, zoneStart: 0, transT: 0, gateBoss: null, finalBoss: null, win: false, warns: [], map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
+  const G = { solo, vs: !!opts.vs, sendOut: 0, sentTotal: 0, recv: 0, mod: MOD, bossKills: 0, eliteKills: 0, evUsed: 0, diff: DF.id, inf: !!opts.inf, gold: 0, traps: [], event: null, bless: null, lastEv: null, world: WORLD.id, wi: WI, zone: 0, zoneStart: 0, transT: 0, gateBoss: null, finalBoss: null, win: false, warns: [], map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
   let sfxSeen = new Set(), curW = null;
   const EV = o => { if (o.k === 'num') { if (G.nNum >= 60) return; G.nNum++; } if (G.ev.length < 500) G.ev.push(o); };
   const SFX = (s, p) => { const k = s + (p == null ? '' : ':' + p); if (sfxSeen.has(k)) return; sfxSeen.add(k); EV({ k: 'sfx', s, p }); };
@@ -225,7 +225,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
   const maxE = () => 260 + 50 * (nP() - 1);
   function spawnAtGate(type) { if (G.enemies.length >= maxE()) return; let gi = (Math.random() * 4) | 0;
     const ok = [0, 1, 2, 3].filter(i => !G.players.some(p => !p.down && Math.hypot(GATES[i].x - p.x, GATES[i].y - p.y) < 90)); if (ok.length && !ok.includes(gi)) gi = ok[(Math.random() * ok.length) | 0];
-    const g = GATES[gi]; let x = g.x, y = g.y; if (g.s === 't' || g.s === 'b') x += rnd(-11, 11); else y += rnd(-11, 11); const e = makeEnemy(type, x, y); if (G.wave >= 3 && Math.random() < (.002 + .00015 * G.wave) * (MOD === 'elites' ? 3 : 1) && eliteN() < 1 + nP() + (MOD === 'elites' ? 2 : 0)) mkElite(e); G.enemies.push(e); G.gfl[gi] = .35; }
+    const g = GATES[gi]; let x = g.x, y = g.y; if (g.s === 't' || g.s === 'b') x += rnd(-11, 11); else y += rnd(-11, 11); const e = makeEnemy(type, x, y); if (G.wave >= 3 && Math.random() < (.002 + .00015 * G.wave) * (MOD === 'elites' ? 3 : 1) * (G.vs ? 2 : 1) && eliteN() < 1 + nP() + (MOD === 'elites' ? 2 : 0)) mkElite(e); G.enemies.push(e); G.gfl[gi] = .35; }
   function horde() { const n = Math.round((10 + G.wave * 4) * (1 + .4 * (nP() - 1)) * (MOD === 'swarm' ? 1.5 : 1)), t = pickType(); let tries = 0;
     for (let i = 0; i < n && tries < 500; tries++) { const sd = (Math.random() * 4) | 0; let x, y;
       if (sd === 0) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y0 + 14; } else if (sd === 1) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y1 - 14; } else if (sd === 2) { x = IN.x0 + 14; y = rnd(IN.y0 + 14, IN.y1 - 14); } else { x = IN.x1 - 14; y = rnd(IN.y0 + 14, IN.y1 - 14); }
@@ -336,6 +336,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     if (e.final) G.finalBoss = null;
     if (e.final && !G.inf) { G.boss = null; G.win = true; G.over = true; SFX('level'); EV({ k: 'shake', v: 12 }); EV({ k: 'banner', a: 'VICTOIRE !', b: WORLD.name + ' terminé !' }); return; }
     if (e.boss) G.bossKills++; if (e.elite) G.eliteKills++;
+    if (G.vs && !e.sent && (e.elite || e.boss)) { const k = e.boss ? 2 : 1; G.sendOut += k; G.sentTotal += k; EV({ k: 'text', x: R(e.x), y: R(e.y - 26), s: 'RENFORTS ENVOYÉS !', c: '#ff9a5a' }); }
     if (e.boss) { G.pickups.push({ x: e.x, y: e.y, t: 'chest' }); for (let i = 0; i < 6; i++) G.pickups.push({ x: e.x + rnd(-26, 26), y: e.y + rnd(-20, 20), t: 'gold', v: 8 }); if (G.boss === e) G.boss = null; SFX('boom'); EV({ k: 'shake', v: 8 }); vacuum();
       if (e === G.gateBoss) { G.gateBoss = null; G.transT = 5; EV({ k: 'banner', a: e.final ? 'BOSS FINAL VAINCU !' : 'ZONE TERMINÉE !', b: 'En route vers : ' + MAPS[WORLD.zones[(G.zone + 1) % 3]].name }); }
       return; }
@@ -460,7 +461,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
         else { const wz = (G.wave - 1) % WAVES_PER_ZONE; EV({ k: 'banner', a: 'VAGUE ' + G.wave + (G.inf ? '' : '/' + LAST_WAVE), b: G.wave === 1 ? 'Les monstres sortent des bois…' : wz === 0 ? MAP.name : 'Une horde approche !' }); if (G.wave > 1) horde(); if (G.wave % 5 === 3) spawnEvent(); } } }
     if (G.transT <= 0) G.spawnT -= dt; const iv = Math.max(.06, 1.4 / (1 + G.t / 45) / (1 + .6 * (nP() - 1)) / DF.spawn / (MOD === 'swarm' ? 1.5 : 1)); while (G.spawnT <= 0) { G.spawnT += iv; spawnAtGate(pickType()); }
     for (let i = 0; i < 4; i++) G.gfl[i] -= dt; trapsUpdate(dt); eventUpdate(dt);
-    for (const q of G.portals) { q.t -= dt; if (q.t <= 0) { q.dead = true; if (G.enemies.length < maxE() + 40) { const e = makeEnemy(q.type, q.x, q.y); if (q.elite) mkElite(e); G.enemies.push(e); EV({ k: 'puff', x: R(q.x), y: R(q.y), c: '#b070ff', n: 6 }); } } } G.portals = G.portals.filter(q => !q.dead);
+    for (const q of G.portals) { q.t -= dt; if (q.t <= 0) { q.dead = true; if (G.enemies.length < maxE() + 40) { const e = makeEnemy(q.type, q.x, q.y); if (q.elite) mkElite(e); if (q.sent) e.sent = true; G.enemies.push(e); EV({ k: 'puff', x: R(q.x), y: R(q.y), c: '#b070ff', n: 6 }); } } } G.portals = G.portals.filter(q => !q.dead);
 
     gridBuild();
     for (const e of G.enemies) { if (e.dead) continue; e.flash -= dt; for (const k in e.ht) e.ht[k] -= dt;
@@ -527,13 +528,19 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     const O = []; for (const q of G.portals) O.push(R(q.x), R(q.y), Math.round((1 - Math.max(0, q.t) / q.m) * 100)); s.O = O;
     s.V = G.ev; G.ev = []; G.nNum = 0; return s;
   }
+  // mode versus : l'équipe adverse nous envoie des monstres
+  function receive(n) { n = Math.max(1, Math.min(6, n | 0)); G.recv += n; let tries = 0, made = 0; const t = pickType();
+    while (made < n * 6 && tries++ < 400) { const sd = (Math.random() * 4) | 0; let x, y;
+      if (sd === 0) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y0 + 14; } else if (sd === 1) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y1 - 14; } else if (sd === 2) { x = IN.x0 + 14; y = rnd(IN.y0 + 14, IN.y1 - 14); } else { x = IN.x1 - 14; y = rnd(IN.y0 + 14, IN.y1 - 14); }
+      if (G.players.some(p => Math.hypot(x - p.x, y - p.y) < 70)) continue; G.portals.push({ x, y, type: t, t: 1.2, m: 1.2, elite: made % 6 === 0, sent: true }); made++; }
+    EV({ k: 'banner', a: 'RENFORTS ENNEMIS !', b: "L'équipe adverse vous envoie " + made + ' monstres' }); EV({ k: 'shake', v: 4 }); SFX('boss'); }
   function report(p) { return { dmg: Math.round(p.dmg), taken: Math.round(p.taken), healed: Math.round(p.healed), revs: p.revs, by: Object.entries(p.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, Math.round(v)]) }; }
   function meState(id) { const p = find(id); if (!p) return null;
     return { id, rr: p.rerolls, dc: Math.max(0, Math.round(p.dashCd / 2.2 * 100)), lvl: G.lvl,  xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed,  kills: p.kills,
       w: Object.entries(p.weapons).map(([k, w]) => [k, w.lvl, w.evo ? 1 : 0]), ps: Object.entries(p.passives), ch: p.choices, cs: p.cs || 0, ct: p.choices ? Math.ceil(p.chooseT) : 0 }; }
 
   genTraps();
-  return { G, report, addPlayer, removePlayer, setInput, reroll, dash, setAfk, emote, choose, update, snapshot, meState };
+  return { G, receive, report, addPlayer, removePlayer, setInput, reroll, dash, setAfk, emote, choose, update, snapshot, meState };
 }
 
 return { createGame, MODS, SKINS, dailyOf, trapState, DIFFS, TRAP_IDS, TRAP_INFO, EVENT_IDS, BLESS, SHOP, cleanMeta, MAPS, WORLDS, LAST_WAVE, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };

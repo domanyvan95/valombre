@@ -94,7 +94,7 @@ const cleanDiff = d => Math.max(0, Math.min(2, d | 0));
 function cleanHero(h) { return Core.HERO_IDS.includes(h) ? h : 'brakk'; }
 function cleanMap(m) { return Core.WORLDS.some(w => w.id === m) ? m : (m === 'cendre' ? 'w2' : 'w1'); }
 function lobbyMsg(room) {
-  return { t: 'lobby', code: room.code, host: room.host, state: room.state, map: room.map, diff: room.diff, inf: room.inf ? 1 : 0, players: room.clients.map(c => ({ id: c.id, name: c.name, hero: c.hero, skin: c.skin | 0 })) };
+  return { t: 'lobby', code: room.code, host: room.host, state: room.state, map: room.map, diff: room.diff, inf: room.inf ? 1 : 0, vs: room.vs ? 1 : 0, players: room.clients.map(c => ({ id: c.id, name: c.name, hero: c.hero, skin: c.skin | 0, team: c.team | 0 })) };
 }
 function broadcast(room, o) { const m = typeof o === 'string' ? o : JSON.stringify(o); for (const c of room.clients) send(c.ws, m); }
 
@@ -102,14 +102,16 @@ function leave(c) {
   const room = c.room; if (!room) return;
   c.room = null;
   room.clients = room.clients.filter(x => x !== c);
-  if (room.game) room.game.removePlayer(c.id);
+  if (room.games) for (const g of room.games) g.removePlayer(c.id);
   if (!room.clients.length) { rooms.delete(room.code); return; }
   if (room.host === c.id) room.host = room.clients[0].id;
   broadcast(room, lobbyMsg(room));
 }
+const gameOf = (room, c) => room && room.games ? room.games[room.vs ? c.team | 0 : 0] : null;
 function startGame(room) {
-  room.game = Core.createGame(false, room.map, { diff: room.diff, inf: room.inf });
-  for (const c of room.clients) room.game.addPlayer(c.id, c.name, c.hero, c.meta, c.skin);
+  if (room.vs) { const n0 = room.clients.filter(c => !c.team).length; if (!n0 || n0 === room.clients.length) { const h = room.clients.find(c => c.id === room.host); if (h) send(h.ws, { t: 'err', msg: 'Mode Versus : il faut au moins un joueur dans chaque équipe.' }); return; } }
+  room.games = room.vs ? [0, 1].map(() => Core.createGame(false, room.map, { diff: room.diff, vs: true })) : [Core.createGame(false, room.map, { diff: room.diff, inf: room.inf })];
+  for (const c of room.clients) gameOf(room, c).addPlayer(c.id, c.name, c.hero, c.meta, c.skin);
   room.state = 'play'; room.paused = false; room.speed = 1; room.tick = 0;
   broadcast(room, { t: 'start' });
 }
@@ -141,21 +143,24 @@ wss.on('connection', ws => {
         if (r.clients.length >= MAX_PLAYERS) { send(ws, { t: 'err', msg: 'La partie est complète (4 joueurs).' }); return; }
         { const err = claimName(c, m.name, m.token); if (err) { send(ws, { t: 'err', msg: err, nameErr: true }); return; } }
         c.hero = cleanHero(m.hero); c.meta = Core.cleanMeta(m.meta); c.skin = cleanSkin(m.skin);
+        c.team = r.vs ? (r.clients.filter(x => x.team).length < r.clients.filter(x => !x.team).length ? 1 : 0) : 0;
         r.clients.push(c); c.room = r;
         send(ws, { t: 'you', id: c.id }); broadcast(r, lobbyMsg(r));
         break;
       }
       case 'hero': if (room && room.state === 'lobby') { c.hero = cleanHero(m.hero); if (m.skin !== undefined) c.skin = cleanSkin(m.skin); broadcast(room, lobbyMsg(room)); } break;
-      case 'map': if (room && room.host === c.id && room.state === 'lobby') { room.map = cleanMap(m.m); if (m.diff !== undefined) room.diff = cleanDiff(m.diff); if (m.inf !== undefined) room.inf = !!m.inf; broadcast(room, lobbyMsg(room)); } break;
+      case 'map': if (room && room.host === c.id && room.state === 'lobby') { room.map = cleanMap(m.m); if (m.diff !== undefined) room.diff = cleanDiff(m.diff); if (m.inf !== undefined) room.inf = !!m.inf;
+        if (m.vs !== undefined && !!m.vs !== !!room.vs) { room.vs = !!m.vs; if (room.vs) { room.inf = false; room.clients.forEach((x, i) => { x.team = i % 2; }); } } broadcast(room, lobbyMsg(room)); } break;
+      case 'team': if (room && room.state === 'lobby' && room.vs) { c.team = m.v ? 1 : 0; broadcast(room, lobbyMsg(room)); } break;
       case 'start': if (room && room.host === c.id && room.state === 'lobby') startGame(room); break;
-      case 'in': if (room && room.game) room.game.setInput(c.id, m.x, m.y); break;
-      case 'pick': if (room && room.game) room.game.choose(c.id, m.i | 0); break;
-      case 'reroll': if (room && room.game) room.game.reroll(c.id); break;
+      case 'in': if (gameOf(room, c)) gameOf(room, c).setInput(c.id, m.x, m.y); break;
+      case 'pick': if (gameOf(room, c)) gameOf(room, c).choose(c.id, m.i | 0); break;
+      case 'reroll': if (gameOf(room, c)) gameOf(room, c).reroll(c.id); break;
       case 'speed': if (room && room.host === c.id && SPEEDS.includes(m.v)) room.speed = m.v; break;
       case 'pause': if (room && room.host === c.id && room.state === 'play') room.paused = !!m.v; break;
-      case 'dash': if (room && room.game) room.game.dash(c.id); break;
-      case 'emote': if (room && room.game) room.game.emote(c.id, m.i | 0); break;
-      case 'list': send(ws, { t: 'rooms', rooms: [...rooms.values()].filter(r => r.state === 'lobby' && r.clients.length < MAX_PLAYERS && !r.priv).slice(0, 12).map(r => { const h = r.clients.find(x => x.id === r.host); return { code: r.code, host: h ? h.name : '?', world: r.map, diff: r.diff, inf: r.inf ? 1 : 0, n: r.clients.length }; }) }); break;
+      case 'dash': if (gameOf(room, c)) gameOf(room, c).dash(c.id); break;
+      case 'emote': if (gameOf(room, c)) gameOf(room, c).emote(c.id, m.i | 0); break;
+      case 'list': send(ws, { t: 'rooms', rooms: [...rooms.values()].filter(r => r.state === 'lobby' && r.clients.length < MAX_PLAYERS && !r.priv).slice(0, 12).map(r => { const h = r.clients.find(x => x.id === r.host); return { code: r.code, host: h ? h.name : '?', world: r.map, diff: r.diff, inf: r.inf ? 1 : 0, vs: r.vs ? 1 : 0, n: r.clients.length }; }) }); break;
       case 'resume': {
         if (room) return;
         const r = rooms.get(String(m.code || '').toUpperCase().trim()), tok = String(m.token || '');
@@ -163,7 +168,7 @@ wss.on('connection', ws => {
         if (!oc) { send(ws, { t: 'err', msg: 'Impossible de reprendre la partie (elle est peut-être terminée).', resumeFail: true }); return; }
         if (wss.clientsInfo) wss.clientsInfo.delete(c);
         oc.ws = ws; oc.gone = 0; oc.alive = true; c = oc; if (wss.clientsInfo) wss.clientsInfo.add(oc);
-        if (r.game) r.game.setAfk(oc.id, false);
+        if (gameOf(r, oc)) gameOf(r, oc).setAfk(oc.id, false);
         send(ws, { t: 'you', id: oc.id }); send(ws, lobbyMsg(r)); if (r.state === 'play') send(ws, { t: 'start', resumed: true });
         break;
       }
@@ -175,7 +180,7 @@ wss.on('connection', ws => {
     if (c.ws !== ws) return;
     const room = c.room;
     // en pleine partie : on garde la place du joueur 60 s pour qu'il puisse revenir
-    if (room && room.state === 'play' && room.game && c.token) { c.gone = Date.now(); room.game.setAfk(c.id, true); return; }
+    if (room && room.state === 'play' && gameOf(room, c) && c.token) { c.gone = Date.now(); gameOf(room, c).setAfk(c.id, true); return; }
     leave(c); if (wss.clientsInfo) wss.clientsInfo.delete(c);
   });
   ws.on('error', () => {});
@@ -186,21 +191,29 @@ wss.on('connection', ws => {
 const DT = 1 / 30;
 setInterval(() => {
   for (const room of rooms.values()) {
-    if (room.state !== 'play' || !room.game) continue;
-    const g = room.game;
-    if (!room.paused) { const n = Math.ceil(room.speed); for (let i = 0; i < n; i++) g.update(DT * room.speed / n); }
+    if (room.state !== 'play' || !room.games) continue;
+    const gs = room.games;
+    if (!room.paused) { const n = Math.ceil(room.speed); for (let i = 0; i < n; i++) for (const g of gs) g.update(DT * room.speed / n); }
+    if (room.vs) for (let t = 0; t < 2; t++) { const o = gs[t].G; if (o.sendOut > 0 && !gs[1 - t].G.over) { gs[1 - t].receive(o.sendOut); o.sendOut = 0; } }
     room.tick++;
-    if (room.tick % 2 === 0 || g.G.over) {
+    const anyOver = gs.some(g => g.G.over);
+    if (room.tick % 2 === 0 || anyOver) gs.forEach((g, t) => {
       const s = g.snapshot(); s.sp = room.speed; s.pa = room.paused ? 1 : 0; s.h = room.host;
+      if (room.vs) { const O = gs[1 - t].G; s.vs = [t, Math.max(1, O.wave), O.players.filter(p => !p.down).length, O.players.length, O.kills, g.G.sentTotal, g.G.recv]; }
       const body = JSON.stringify(s).slice(1);
-      for (const c of room.clients) send(c.ws, '{"t":"s","me":' + JSON.stringify(g.meState(c.id)) + ',' + body);
-    }
-    if (g.G.over) {
-      const G = g.G;
-      { const names = G.players.map(p => p.name);
-        recordScore({ world: Core.WORLDS[G.wi].id, diff: G.diff, mode: G.inf ? 'inf' : G.players.length > 1 ? 'team' : 'solo', k: names.map(nameKey).sort().join('+'), name: names.join(' · ').slice(0, 80), heroes: G.players.map(p => p.hero).join(','), players: G.players.length, wave: Math.max(1, G.wave), kills: G.kills, time: Math.floor(G.t), win: !!G.win }); }
-      broadcast(room, { t: 'over', diff: G.diff, inf: G.inf ? 1 : 0, gold: Math.floor(G.gold), win: G.win ? 1 : 0, world: Core.WORLDS[G.wi].name, zone: G.zone, time: Math.floor(G.t), wave: Math.max(1, G.wave), kills: G.kills, bosses: G.bossKills, elites: G.eliteKills, events: G.evUsed, players: G.players.map(p => ({ id: p.id, name: p.name, hero: p.hero, kills: p.kills, lvl: p.lvl, skin: p.skin, evos: Object.values(p.weapons).filter(w => w.evo).length, rep: g.report(p) })) });
-      room.state = 'lobby'; room.game = null;
+      for (const c of room.clients) if (!room.vs || (c.team | 0) === t) send(c.ws, '{"t":"s","me":' + JSON.stringify(g.meState(c.id)) + ',' + body);
+    });
+    if (anyOver) {
+      let winT = -1;
+      if (room.vs) { const [A, B] = gs.map(g => g.G); winT = A.win ? 0 : B.win ? 1 : (A.over && !B.over) ? 1 : (B.over && !A.over) ? 0 : (A.wave !== B.wave ? (A.wave > B.wave ? 0 : 1) : (A.kills >= B.kills ? 0 : 1)); }
+      gs.forEach((g, t) => { const G = g.G;
+        if (!room.vs) { const names = G.players.map(p => p.name);
+          recordScore({ world: Core.WORLDS[G.wi].id, diff: G.diff, mode: G.inf ? 'inf' : G.players.length > 1 ? 'team' : 'solo', k: names.map(nameKey).sort().join('+'), name: names.join(' · ').slice(0, 80), heroes: G.players.map(p => p.hero).join(','), players: G.players.length, wave: Math.max(1, G.wave), kills: G.kills, time: Math.floor(G.t), win: !!G.win }); }
+        const O = room.vs ? gs[1 - t].G : null;
+        const msg = JSON.stringify({ t: 'over', vs: room.vs ? 1 : 0, team: t, vsWin: room.vs ? (winT === t ? 1 : 0) : 0, opp: O ? { wave: Math.max(1, O.wave), kills: O.kills, names: O.players.map(p => p.name) } : null,
+          diff: G.diff, inf: G.inf ? 1 : 0, gold: Math.floor(G.gold * (room.vs && winT === t ? 1.5 : 1)), win: G.win ? 1 : 0, world: Core.WORLDS[G.wi].name, zone: G.zone, time: Math.floor(G.t), wave: Math.max(1, G.wave), kills: G.kills, bosses: G.bossKills, elites: G.eliteKills, events: G.evUsed, players: G.players.map(p => ({ id: p.id, name: p.name, hero: p.hero, kills: p.kills, lvl: p.lvl, skin: p.skin, evos: Object.values(p.weapons).filter(w => w.evo).length, rep: g.report(p) })) });
+        for (const c of room.clients) if (!room.vs || (c.team | 0) === t) send(c.ws, msg); });
+      room.state = 'lobby'; room.games = null;
       for (const x of [...room.clients]) if (x.gone) { leave(x); if (wss.clientsInfo) wss.clientsInfo.delete(x); }
       if (!rooms.has(room.code)) continue;
       broadcast(room, lobbyMsg(room));
