@@ -41,8 +41,9 @@ function makeCode() {
 function send(ws, o) { if (ws.readyState === 1) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); }
 function cleanName(n) { n = String(n || '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 14); return n || 'Joueur'; }
 function cleanHero(h) { return Core.HERO_IDS.includes(h) ? h : 'brakk'; }
+function cleanMap(m) { return Core.MAPS.some(x => x.id === m) ? m : Core.MAPS[0].id; }
 function lobbyMsg(room) {
-  return { t: 'lobby', code: room.code, host: room.host, state: room.state, players: room.clients.map(c => ({ id: c.id, name: c.name, hero: c.hero })) };
+  return { t: 'lobby', code: room.code, host: room.host, state: room.state, map: room.map, players: room.clients.map(c => ({ id: c.id, name: c.name, hero: c.hero })) };
 }
 function broadcast(room, o) { const m = typeof o === 'string' ? o : JSON.stringify(o); for (const c of room.clients) send(c.ws, m); }
 
@@ -56,7 +57,7 @@ function leave(c) {
   broadcast(room, lobbyMsg(room));
 }
 function startGame(room) {
-  room.game = Core.createGame(false);
+  room.game = Core.createGame(false, room.map);
   for (const c of room.clients) room.game.addPlayer(c.id, c.name, c.hero);
   room.state = 'play'; room.paused = false; room.speed = 1; room.tick = 0;
   broadcast(room, { t: 'start' });
@@ -74,7 +75,7 @@ wss.on('connection', ws => {
       case 'create': {
         if (room) return;
         c.name = cleanName(m.name); c.hero = cleanHero(m.hero);
-        const r = { code: makeCode(), clients: [c], host: c.id, state: 'lobby', game: null, speed: 1, paused: false, tick: 0 };
+        const r = { code: makeCode(), map: cleanMap(m.map), clients: [c], host: c.id, state: 'lobby', game: null, speed: 1, paused: false, tick: 0 };
         rooms.set(r.code, r); c.room = r;
         send(ws, { t: 'you', id: c.id }); broadcast(r, lobbyMsg(r));
         break;
@@ -91,6 +92,7 @@ wss.on('connection', ws => {
         break;
       }
       case 'hero': if (room && room.state === 'lobby') { c.hero = cleanHero(m.hero); broadcast(room, lobbyMsg(room)); } break;
+      case 'map': if (room && room.host === c.id && room.state === 'lobby') { room.map = cleanMap(m.m); broadcast(room, lobbyMsg(room)); } break;
       case 'start': if (room && room.host === c.id && room.state === 'lobby') startGame(room); break;
       case 'in': if (room && room.game) room.game.setInput(c.id, m.x, m.y); break;
       case 'pick': if (room && room.game) room.game.choose(c.id, m.i | 0); break;
