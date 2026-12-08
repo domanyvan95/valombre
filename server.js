@@ -5,6 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const Core = require('./core.js');
+const makeStore = require('./store.js');
+let store = makeStore();
 
 const PORT = process.env.PORT || 3000;
 const PUB = __dirname;
@@ -17,6 +19,8 @@ const server = http.createServer((req, res) => {
   let u = '/';
   try { u = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { /* url invalide */ }
   if (u === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); return; }
+  if (u === '/api/top') { apiTop(req, res); return; }
+  if (u === '/api/score' && req.method === 'POST') { apiScore(req, res); return; }
   if (u === '/') u = '/index.html';
   if (!PUBLIC_FILES.has(u)) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Introuvable'); return; }
   const file = path.normalize(path.join(PUB, u));
@@ -50,7 +54,35 @@ function claimName(c, rawName, rawToken) {
   const k = nameKey(name), owner = NAMES.get(k);
   if (owner && owner !== token) return 'Le pseudo « ' + name + ' » est déjà pris. Choisis-en un autre.';
   for (const [kk, tt] of NAMES) if (tt === token && kk !== k) NAMES.delete(kk);
-  NAMES.set(k, token); c.name = name; c.token = token; return null;
+  NAMES.set(k, token); c.name = name; c.token = token; store.saveName(k, name, token).catch(e => console.error('saveName', e.message)); return null;
+}
+
+/* ---------- classement ---------- */
+const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(JSON.stringify(o)); };
+const topCache = new Map();
+async function apiTop(req, res) {
+  const q = new URLSearchParams((req.url || '').split('?')[1] || ''), world = Core.WORLDS.some(w => w.id === q.get('world')) ? q.get('world') : 'w1';
+  const c = topCache.get(world); if (c && Date.now() - c.at < 10000) { json(res, 200, c.data); return; }
+  try { const data = { world, store: store.kind, solo: await store.top(world, 'solo'), team: await store.top(world, 'team') }; topCache.set(world, { at: Date.now(), data }); json(res, 200, data); }
+  catch (e) { console.error('top', e.message); json(res, 500, { err: 'Classement indisponible' }); }
+}
+function recordScore(r) { topCache.delete(r.world); return store.addScore(r).catch(e => console.error('addScore', e.message)); }
+const lastPost = new Map();
+function apiScore(req, res) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  if (Date.now() - (lastPost.get(ip) || 0) < 8000) { json(res, 429, { err: 'Trop rapide' }); return; }
+  lastPost.set(ip, Date.now()); let body = '';
+  req.on('data', d => { body += d; if (body.length > 2000) req.destroy(); });
+  req.on('end', () => {
+    let m; try { m = JSON.parse(body); } catch (e) { json(res, 400, { err: 'Données invalides' }); return; }
+    const name = String(m.name || '').replace(/\s+/g, ' ').trim(), token = String(m.token || ''), k = nameKey(name);
+    if (!/^[\p{L}\p{N} _-]{3,14}$/u.test(name) || !/^[a-z0-9]{12,40}$/.test(token)) { json(res, 400, { err: 'Pseudo invalide' }); return; }
+    const owner = NAMES.get(k); if (owner && owner !== token) { json(res, 403, { err: 'Pseudo d\'un autre joueur' }); return; }
+    if (!owner) claimName({}, name, token);
+    const world = Core.WORLDS.some(w => w.id === m.world) ? m.world : null, wave = m.wave | 0, kills = m.kills | 0, time = m.time | 0, win = !!m.win;
+    if (!world || !Core.HERO_IDS.includes(m.hero) || wave < 1 || wave > Core.LAST_WAVE || time < (wave - 1) * 44 - 5 || time > 20000 || kills < 0 || kills > time * 40 + 100 || (win && wave !== Core.LAST_WAVE)) { json(res, 400, { err: 'Partie invalide' }); return; }
+    recordScore({ world, mode: 'solo', k, name, heroes: m.hero, players: 1, wave, kills, time, win }).then(() => json(res, 200, { ok: 1 }));
+  });
 }
 function cleanName(n) { n = String(n || '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 14); return n || 'Joueur'; }
 function cleanHero(h) { return Core.HERO_IDS.includes(h) ? h : 'brakk'; }
@@ -159,6 +191,8 @@ setInterval(() => {
     }
     if (g.G.over) {
       const G = g.G;
+      { const names = G.players.map(p => p.name);
+        recordScore({ world: Core.WORLDS[G.wi].id, mode: G.players.length > 1 ? 'team' : 'solo', k: names.map(nameKey).sort().join('+'), name: names.join(' · ').slice(0, 80), heroes: G.players.map(p => p.hero).join(','), players: G.players.length, wave: Math.max(1, G.wave), kills: G.kills, time: Math.floor(G.t), win: !!G.win }); }
       broadcast(room, { t: 'over', gold: G.gold, win: G.win ? 1 : 0, world: Core.WORLDS[G.wi].name, zone: G.zone, time: Math.floor(G.t), wave: Math.max(1, G.wave), kills: G.kills, players: G.players.map(p => ({ name: p.name, hero: p.hero, kills: p.kills, lvl: p.lvl })) });
       room.state = 'lobby'; room.game = null;
       for (const x of [...room.clients]) if (x.gone) { leave(x); if (wss.clientsInfo) wss.clientsInfo.delete(x); }
@@ -181,4 +215,6 @@ setInterval(() => {
   }
 }, 25000);
 
+store.init().catch(e => { console.error('Base de données injoignable, passage en mémoire :', e.message); store = makeStore.memory(); return store.init(); })
+  .then(names => { for (const [k, t] of names) if (!NAMES.has(k)) NAMES.set(k, t); console.log('Sauvegarde : ' + store.kind + ' (' + NAMES.size + ' pseudos)'); });
 server.listen(PORT, () => console.log('Valombre en ligne sur le port ' + PORT));
