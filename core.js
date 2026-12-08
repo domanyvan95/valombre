@@ -33,6 +33,10 @@ const WEAPONS = {
   axe: { name: 'Hache tournoyante', lv: ['Lance une hache en cloche qui traverse tout.', '+1 hache.', 'Plus de dégâts.', '+1 hache.', 'Plus de dégâts, cadence accrue.'], evo: 'Hache du Titan', evoD: 'Haches géantes, deux fois plus nombreuses.', combo: 'force' },
   hammer: { name: 'Marteau sacré', lv: ['Une onde sacrée frappe autour de toi et soigne les alliés proches.', 'Plus de dégâts.', 'Onde plus large, plus de soin.', 'Cadence accrue.', 'Plus de dégâts et de soin.'], evo: 'Jugement divin', evoD: 'Ondes immenses, gros soins et foudre sacrée sur 3 ennemis.', combo: 'coeur' },
   frost: { name: 'Éclat de givre', lv: ["Tire un éclat qui blesse et ralentit l'ennemi le plus proche.", 'Plus de dégâts.', '+1 éclat.', 'Les éclats traversent un ennemi.', '+1 éclat, cadence accrue.'], evo: 'Blizzard', evoD: 'Tempête de neige autour de toi : ralentit et blesse tout.', combo: 'sablier' },
+  whip: { name: 'Fouet', lv: ['Un coup de fouet devant toi.', 'Plus de dégâts.', 'Frappe aussi derrière toi.', 'Plus de dégâts, fouet plus long.', 'Plus de dégâts, cadence accrue.'], evo: 'Fouet sanglant', evoD: 'Fouet immense des deux côtés : chaque ennemi touché te soigne.', combo: 'coeur' },
+  bomb: { name: 'Bombe', lv: ['Lance une bombe qui explose sur les ennemis.', 'Plus de dégâts.', '+1 bombe, explosion plus large.', 'Plus de dégâts.', '+1 bombe.'], evo: 'Bombardement', evoD: '6 bombes géantes en cercle autour de toi.', combo: 'zone' },
+  boomerang: { name: 'Boomerang', lv: ["Part vers l'ennemi le plus proche et revient, en touchant tout à l'aller et au retour.", 'Plus de dégâts.', '+1 boomerang.', 'Plus de dégâts, plus rapide.', '+1 boomerang.'], evo: "Lune d'argent", evoD: '4 grands boomerangs rapides qui frappent fort.', combo: 'bottes' },
+  chain: { name: "Chaîne d'éclairs", lv: ["Un éclair frappe l'ennemi le plus proche puis rebondit sur 2 autres.", '+1 rebond.', 'Plus de dégâts.', '+1 rebond.', '+1 rebond, plus de dégâts.'], evo: 'Orage en chaîne', evoD: 'Deux chaînes qui rebondissent 10 fois.', combo: 'trefle' },
 };
 // Boutique : améliorations permanentes achetées avec l'or
 const SHOP = {
@@ -132,7 +136,7 @@ const DIFFS = [{ id: 0, name: 'Normal', hp: 1, dmg: 1, gold: 1, spawn: 1, d: 'Le
 const WAVES_PER_ZONE = 10, LAST_WAVE = 30;
 const worldOf = id => { const i = WORLDS.findIndex(w => w.id === id); if (i >= 0) return i; if (id === 'cendre') return 1; return 0; };
 const EPROJ_IDS = ['orb', 'fire', 'rock', 'shard'];
-const PROJ_IDS = ['dagger', 'arrow', 'bolt', 'fire', 'axe', 'ice'];
+const PROJ_IDS = ['dagger', 'arrow', 'bolt', 'fire', 'axe', 'ice', 'bomb', 'boomer'];
 const PICK_IDS = ['chest', 'food', 'magnet', 'heart', 'scroll', 'gold'];
 const TRAP_IDS = ['spikes', 'web', 'grave', 'lava', 'fire', 'ice', 'icicle', 'frostvent'];
 const TRAP_OF = { plaine: 'spikes', foret: 'web', crypte: 'grave', cendre: 'lava', forge: 'lava', citadelle: 'fire', toundra: 'ice', caverne: 'icicle', palais: 'frostvent' };
@@ -374,6 +378,25 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const DF = DIFFS[M
       w.t -= dt; if (w.t > 0) return; const n = ev ? 5 : [1, 1, 2, 2, 3][L - 1], dmg = ev ? 18 : [10, 13, 13, 16, 18][L - 1], pierce = ev ? 3 : (L >= 4 ? 2 : 1);
       const tg = nearestN(p, n, 210); if (!tg.length) { w.t = .2; return; } w.t = (ev ? .6 : [1, .95, .9, .85, .7][L - 1]) * p.cdMul;
       for (let i = 0; i < n; i++) { const e = tg[i % tg.length]; const a = Math.atan2(e.y - p.y, e.x - p.x) + (i >= tg.length ? (i - tg.length + 1) * .18 : 0); shoot(p, { vx: Math.cos(a) * 220, vy: Math.sin(a) * 220, dmg, pierce, life: .9, img: 'ice', r: 4, kb: 15, slow: 2 }); } },
+    whip(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? .8 : [1.3, 1.25, 1.2, 1.1, .95][L - 1]) * p.cdMul;
+      const dmg = ev ? 42 : [19, 24, 24, 30, 36][L - 1], len = (ev ? 96 : L >= 4 ? 70 : 58) * p.area, hh = ev ? 22 : 15, sides = ev || L >= 3 ? [p.face, -p.face] : [p.face]; let healed = 0;
+      sides.forEach((sd, j) => { const x0 = p.x + sd * 6, cx = x0 + sd * len / 2, cy = p.y - 2 - j * 4; EV({ k: 'fx', f: 'slash', x: R(x0), y: R(cy), R: R(sd * len), l: .2, c: ev ? '#ff5a6a' : '#f0e8d8' });
+        query(cx, cy, len / 2 + 20, e => { if (Math.abs(e.x - cx) < len / 2 + e.r && Math.abs(e.y - cy) < hh + e.r * .6) { hit(e, dmg, { kb: 70, fx: p.x, fy: p.y }, p); if (ev && healed < 6) { healed++; heal(p, 1, true); } } }); });
+      SFX('hit'); },
+    bomb(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? 1.6 : [2.4, 2.2, 2.1, 1.9, 1.7][L - 1]) * p.cdMul;
+      const n = ev ? 6 : [1, 1, 2, 2, 3][L - 1], dmg = ev ? 50 : [20, 27, 27, 35, 40][L - 1], Rr = (ev ? 42 : [26, 26, 30, 32, 36][L - 1]) * p.area, T = .75, g = 320;
+      for (let i = 0; i < n; i++) { let tx, ty; if (ev) { const a = i * TAU / n + G.t; tx = p.x + Math.cos(a) * 70; ty = p.y + Math.sin(a) * 52; } else { const e = randomEnemy(); if (!e) { w.t = .3; break; } tx = e.x + rnd(-8, 8); ty = e.y + rnd(-8, 8); }
+        tx = clamp(tx, IN.x0 + 8, IN.x1 - 8); ty = clamp(ty, IN.y0 + 8, IN.y1 - 8); G.projs.push({ owner: p, x: p.x, y: p.y - 4, vx: (tx - p.x) / T, vy: (ty - p.y + 4) / T - .5 * g * T, grav: g, dmg, explode: Rr, fuse: true, life: T, img: 'bomb', r: 4, pierce: 1, kb: 0, rot: 0, spin: 9, hit: new Set() }); } },
+    boomerang(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? 1 : [1.7, 1.6, 1.5, 1.35, 1.25][L - 1]) * p.cdMul;
+      const n = ev ? 4 : [1, 1, 2, 2, 3][L - 1], dmg = ev ? 30 : [12, 16, 16, 21, 24][L - 1], sp = ev ? 260 : L >= 4 ? 230 : 200; const tg = nearest(p.x, p.y, 200);
+      const base = tg ? Math.atan2(tg.y - p.y, tg.x - p.x) : Math.atan2(p.dir.y, p.dir.x);
+      for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * (ev ? TAU / 4 : .35); G.projs.push({ owner: p, x: p.x, y: p.y - 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sp, dmg, boom: true, bt: 0, out: .55, life: 3, img: 'boomer', r: ev ? 8 : 5, big: ev ? 1 : 0, pierce: 999, kb: 40, rot: 0, spin: 16, hit: new Set() }); } },
+    chain(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? .8 : [1.15, 1.1, 1.05, .95, .85][L - 1]) * p.cdMul;
+      const jumps = ev ? 10 : [3, 4, 4, 5, 6][L - 1], dmg = ev ? 30 : [17, 19, 24, 24, 30][L - 1]; let any = false;
+      for (let c = 0; c < (ev ? 2 : 1); c++) { let e = c === 0 ? nearest(p.x, p.y, 230) : randomEnemy(), px0 = p.x, py0 = p.y - 6; const done = new Set();
+        for (let j = 0; j < jumps && e; j++) { done.add(e); any = true; EV({ k: 'fx', f: 'line', x: R(px0), y: R(py0), x2: R(e.x), y2: R(e.y), l: .2, c: ev ? '#c890ff' : '#9ae0ff' }); hit(e, dmg, { kb: 15 }, p); px0 = e.x; py0 = e.y;
+          let nb = null, bd = 90 * 90; query(px0, py0, 90, o => { if (!done.has(o) && !o.dead) { const d = d2(o, px0, py0); if (d < bd) { bd = d; nb = o; } } }); e = nb; } }
+      if (any) SFX('zap'); else w.t = .3; },
   };
 
   /* ---------- choix de niveau ---------- */
@@ -440,10 +463,11 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const DF = DIFFS[M
 
     for (const p of G.players) { if (p.down || p.afk) continue; for (const id in p.weapons) WUP[id](p, p.weapons[id], dt); }
 
-    for (const b of G.projs) { b.life -= dt; if (b.grav) b.vy += b.grav * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.spin) b.rot += b.spin * dt; else b.rot = Math.atan2(b.vy, b.vx);
-      query(b.x, b.y, b.r + 26, e => { if (b.dead || e.dead || b.hit.has(e)) return; if (d2(e, b.x, b.y) < (e.r + b.r) ** 2) { b.hit.add(e);
+    for (const b of G.projs) { b.life -= dt; if (b.boom) { b.bt += dt; if (b.bt > b.out) { if (!b.back) { b.back = true; b.hit.clear(); } const o = b.owner, dx = o.x - b.x, dy = o.y - 2 - b.y, d = Math.hypot(dx, dy) || 1; b.vx = dx / d * b.sp * 1.1; b.vy = dy / d * b.sp * 1.1; if (d < 10 || o.down) { b.dead = true; continue; } } }
+      if (b.grav) b.vy += b.grav * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.spin) b.rot += b.spin * dt; else b.rot = Math.atan2(b.vy, b.vx);
+      if (!b.fuse) query(b.x, b.y, b.r + 26, e => { if (b.dead || e.dead || b.hit.has(e)) return; if (d2(e, b.x, b.y) < (e.r + b.r) ** 2) { b.hit.add(e);
         if (b.explode) { explode(b.x, b.y, b.explode, b.dmg, b.owner); b.dead = true; return; } if (b.slow) e.slow = Math.max(e.slow || 0, b.slow); hit(e, b.dmg, { kb: b.kb, fx: b.x - b.vx * .05, fy: b.y - b.vy * .05 }, b.owner); if (--b.pierce <= 0) b.dead = true; } });
-      if (b.x < IN.x0 - 4 || b.x > IN.x1 + 4 || b.y > IN.y1 + 8 || (!b.grav && b.y < IN.y0 - 12)) b.life = 0;
+      if (!b.boom && !b.fuse && (b.x < IN.x0 - 4 || b.x > IN.x1 + 4 || b.y > IN.y1 + 8 || (!b.grav && b.y < IN.y0 - 12))) b.life = 0;
       if (b.life <= 0 && !b.dead) { if (b.explode) explode(b.x, b.y, b.explode, b.dmg, b.owner); b.dead = true; } }
     G.projs = G.projs.filter(b => !b.dead); G.enemies = G.enemies.filter(e => !e.dead);
     for (const b of G.eprojs) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
