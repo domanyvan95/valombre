@@ -165,7 +165,7 @@ const xpMul = lvl => 1 / (1 + .08 * (lvl - 1));
 function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.some(m => m.id === opts.mod) ? opts.mod : null; const DF = DIFFS[Math.max(0, Math.min(2, opts.diff | 0))];
   const WI = worldOf(worldId), WORLD = WORLDS[WI]; let MI = WORLD.zones[0], MAP = MAPS[MI];
   const G = { solo, mod: MOD, bossKills: 0, eliteKills: 0, evUsed: 0, diff: DF.id, inf: !!opts.inf, gold: 0, traps: [], event: null, bless: null, lastEv: null, world: WORLD.id, wi: WI, zone: 0, zoneStart: 0, transT: 0, gateBoss: null, finalBoss: null, win: false, warns: [], map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
-  let sfxSeen = new Set();
+  let sfxSeen = new Set(), curW = null;
   const EV = o => { if (o.k === 'num') { if (G.nNum >= 60) return; G.nNum++; } if (G.ev.length < 500) G.ev.push(o); };
   const SFX = (s, p) => { const k = s + (p == null ? '' : ':' + p); if (sfxSeen.has(k)) return; sfxSeen.add(k); EV({ k: 'sfx', s, p }); };
   const find = id => G.players.find(p => p.id === id);
@@ -190,7 +190,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
   const critChance = p => p.critBase + (p.hero === 'orin' ? Math.min(.6, .03 * p.lvl) : 0);
   function addPlayer(id, name, heroId, meta, skin) { const H = HEROES.find(h => h.id === heroId) || HEROES[0], sp = SPAWN[G.players.length % 4];
     const p = { id, name: String(name || 'Joueur').slice(0, 14), H, hero: H.id, x: sp[0], y: sp[1], hp: 1, lvl: G.lvl, pending: 0, choices: null, chooseT: 0, weapons: {}, passives: {},
-      dir: { x: 1, y: 0 }, face: 1, inv: 0, critBuff: 0, hits: 0, tempW: [], moving: false, evoDone: false, mx: 0, my: 0, dashCd: 0, dashT: 0, ddx: 0, ddy: 0, ivx: 0, ivy: 0, sm: 1, ice: false, afk: false, down: false, rev: 0, kills: 0, skin: Math.max(0, Math.min(SKINS.length - 1, skin | 0)), meta: cleanMeta(meta) };
+      dir: { x: 1, y: 0 }, face: 1, inv: 0, critBuff: 0, hits: 0, tempW: [], moving: false, evoDone: false, mx: 0, my: 0, dashCd: 0, dashT: 0, ddx: 0, ddy: 0, ivx: 0, ivy: 0, sm: 1, ice: false, afk: false, down: false, rev: 0, kills: 0, dmgBy: {}, dmg: 0, taken: 0, healed: 0, revs: 0, skin: Math.max(0, Math.min(SKINS.length - 1, skin | 0)), meta: cleanMeta(meta) };
     p.rerolls = p.meta.reroll; p.revives = p.meta.revive;
     computeStats(p); p.hp = p.maxHp; p.weapons[H.weapon] = { lvl: 1, t: 0 };
     if (MOD === 'arsenal') { const o = Object.keys(WEAPONS).filter(k => k !== H.weapon).sort(() => Math.random() - .5).slice(0, 2); for (const k of o) p.weapons[k] = { lvl: 1, t: 0 }; }
@@ -201,7 +201,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     p.ddx = dx / l; p.ddy = dy / l; p.dashT = .2; p.dashCd = 2.2; p.inv = Math.max(p.inv, .3);
     EV({ k: 'puff', x: R(p.x), y: R(p.y + 4), c: '#d8d0e8', n: 6 }); SFX('dodge', p.id); }
   function setAfk(id, v) { const p = find(id); if (p) { p.afk = !!v; if (v) { p.mx = 0; p.my = 0; } } }
-  function emote(id, i) { const p = find(id); if (p && i >= 0 && i < 4) EV({ k: 'emote', p: id, i: i | 0 }); }
+  function emote(id, i) { const p = find(id); if (p && i >= 0 && i < 10) EV({ k: 'emote', p: id, i: i | 0 }); }
   function setInput(id, mx, my) { const p = find(id); if (!p) return; mx = +mx || 0; my = +my || 0; const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; } p.mx = mx; p.my = my; }
   function heal(p, n, quiet) { const b = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); if (!quiet && p.hp > b) { EV({ k: 'num', x: R(p.x), y: R(p.y - 14), v: R(p.hp - b), c: 3 }); SFX('heal', p.id); } }
   // XP commune à toute l'équipe : un seul niveau, chaque montée de niveau donne un choix à chaque joueur
@@ -209,11 +209,11 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
   function hurtPlayer(p, d) { if (p.inv > 0 || p.down || p.afk || p.dashT > 0 || (p.choices && !G.solo)) return;
     if (p.hero === 'kaia' && Math.random() < .15) { p.inv = .3; p.critBuff = 1.5; EV({ k: 'text', x: R(p.x), y: R(p.y - 16), s: 'ESQUIVE', c: '#c894f0' }); SFX('dodge', p.id); return; }
     if (p.hero === 'brakk') { d *= .8; if (++p.hits >= 6) { p.hits = 0; shockwave(p); } }
-    d = Math.max(1, d - p.armor); p.hp -= d; p.inv = .5; EV({ k: 'hurt', p: p.id }); EV({ k: 'num', x: R(p.x), y: R(p.y - 14), v: R(d), c: 2 }); SFX('hurt', p.id);
+    d = Math.max(1, d - p.armor); p.taken += d; p.hp -= d; p.inv = .5; EV({ k: 'hurt', p: p.id }); EV({ k: 'num', x: R(p.x), y: R(p.y - 14), v: R(d), c: 2 }); SFX('hurt', p.id);
     if (p.hp <= 0 && p.revives > 0) { p.revives--; p.hp = p.maxHp * .5; p.inv = 2.5; EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: 'SECONDE CHANCE !', c: '#7cf08a' }); SFX('heal', p.id); return; }
     if (p.hp <= 0) { p.hp = 0; p.down = true; p.rev = 0; p.choices = null; EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: 'À TERRE !', c: '#ff5a4a' }); SFX('down'); } }
-  function shockwave(p) { const Rr = 64 * p.area; EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: R(Rr), l: .35, c: '#e8c547' });
-    query(p.x, p.y, Rr + 26, e => { if (d2(e, p.x, p.y) < (Rr + e.r) ** 2) hit(e, 22, { kb: 260, fx: p.x, fy: p.y }, p); }); SFX('boom'); EV({ k: 'shake', v: 4 }); }
+  function shockwave(p) { const cw = curW; curW = 'shock'; const Rr = 64 * p.area; EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: R(Rr), l: .35, c: '#e8c547' });
+    query(p.x, p.y, Rr + 26, e => { if (d2(e, p.x, p.y) < (Rr + e.r) ** 2) hit(e, 22, { kb: 260, fx: p.x, fy: p.y }, p); }); curW = cw; SFX('boom'); EV({ k: 'shake', v: 4 }); }
 
   /* ---------- ennemis ---------- */
   function pickType() { const ws = MAP.mix(G.t - G.zoneStart);
@@ -328,7 +328,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
 
 
   function hit(e, base, o, p) { if (e.dead) return; const crit = p.critBuff > 0 || Math.random() < critChance(p);
-    const d = base * p.dmgMul * (.9 + Math.random() * .2) * (crit ? 2 : 1) * (p.hero === 'ysolde' && e.slow > 0 ? 1.25 : 1); e.hp -= d; e.flash = .08;
+    const d = base * p.dmgMul * (.9 + Math.random() * .2) * (crit ? 2 : 1) * (p.hero === 'ysolde' && e.slow > 0 ? 1.25 : 1); { const eff = Math.min(d, Math.max(0, e.hp)), k = curW || 'other'; p.dmgBy[k] = (p.dmgBy[k] || 0) + eff; p.dmg += eff; } e.hp -= d; e.flash = .08;
     if (o.kb) { const fx0 = o.fx ?? p.x, fy0 = o.fy ?? p.y; const dx = e.x - fx0, dy = e.y - fy0, l = Math.hypot(dx, dy) || 1; e.kbx += dx / l * o.kb * e.kbRes; e.kby += dy / l * o.kb * e.kbRes; }
     EV({ k: 'num', x: R(e.x), y: R(e.y - e.h * e.sc / 2), v: R(d), c: crit ? 1 : 0 }); SFX('hit'); if (e.hp <= 0) kill(e, p); }
   function kill(e, p) { e.dead = true; G.kills++; p.kills++; EV({ k: 'puff', x: R(e.x), y: R(e.y), c: e.col, n: e.boss ? 40 : 7 });
@@ -384,7 +384,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     hammer(p, w, dt) { w.t -= dt; if (w.t > 0) return; const L = w.lvl, ev = w.evo; w.t = (ev ? 1.1 : [1.8, 1.8, 1.7, 1.4, 1.3][L - 1]) * p.cdMul;
       const Rr = (ev ? 78 : [40, 40, 48, 48, 54][L - 1]) * p.area, dmg = ev ? 34 : [12, 16, 16, 20, 24][L - 1], hl = ev ? 8 : [3, 3, 4, 4, 5][L - 1];
       EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: R(Rr), l: .3, c: '#ffe08a' }); aoe(p.x, p.y, Rr, dmg, 110, p);
-      for (const q of G.players) if (!q.down && !q.afk && Math.hypot(q.x - p.x, q.y - p.y) < Rr + 20) heal(q, hl, true);
+      for (const q of G.players) if (!q.down && !q.afk && Math.hypot(q.x - p.x, q.y - p.y) < Rr + 20) { const hb = q.hp; heal(q, hl, true); if (q !== p) p.healed += q.hp - hb; }
       if (ev) { for (let i = 0; i < 3; i++) { const e = randomEnemy(); if (e) { EV({ k: 'fx', f: 'bolt', x: R(e.x), y: R(e.y), l: .16 }); aoe(e.x, e.y, 14, dmg * .8, 30, p); } } SFX('zap'); } },
     frost(p, w, dt) { const L = w.lvl, ev = w.evo;
       if (ev) { w.r = 70 * p.area; w.tk = (w.tk || 0) - dt; if (w.tk <= 0) { w.tk = .4; query(p.x, p.y, w.r + 26, e => { if (d2(e, p.x, p.y) < (w.r + e.r) ** 2) { e.slow = Math.max(e.slow || 0, 1.2); hit(e, 6, {}, p); } }); } }
@@ -436,7 +436,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     for (const p of G.players) {
       if (p.down) { let near = false; for (const q of G.players) if (q !== p && !q.down && Math.hypot(q.x - p.x, q.y - p.y) < 22) near = true;
         p.rev = near ? p.rev + dt : Math.max(0, p.rev - dt * .5);
-        if (p.rev >= 2.5) { p.down = false; p.hp = p.maxHp * .4; p.inv = 2; p.rev = 0; EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: 'RELEVÉ !', c: '#7cf08a' }); SFX('heal'); }
+        if (p.rev >= 2.5) { { let rv = null, bd = 1e9; for (const q of G.players) if (q !== p && !q.down) { const dd = Math.hypot(q.x - p.x, q.y - p.y); if (dd < bd) { bd = dd; rv = q; } } if (rv) rv.revs++; } p.down = false; p.hp = p.maxHp * .4; p.inv = 2; p.rev = 0; EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: 'RELEVÉ !', c: '#7cf08a' }); SFX('heal'); }
         continue; }
       if (p.choices && !G.solo) { p.chooseT -= dt; if (p.chooseT <= 0) choose(p.id, 0); }
       const busy = p.choices && !G.solo, mx = busy ? 0 : p.mx, my = busy ? 0 : p.my, ml = Math.hypot(mx, my); p.moving = ml > .1;
@@ -447,7 +447,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
         const tvx = mx * p.speed * p.sm, tvy = my * p.speed * p.sm; if (p.ice) { const k = Math.min(1, 1.8 * dt); p.ivx += (tvx * 1.15 - p.ivx) * k; p.ivy += (tvy * 1.15 - p.ivy) * k; } else { p.ivx = tvx; p.ivy = tvy; }
         p.x = clamp(p.x + p.ivx * dt, IN.x0 + 6, IN.x1 - 6); p.y = clamp(p.y + p.ivy * dt, IN.y0 + 4, IN.y1 - 8); }
       p.inv -= dt; p.critBuff -= dt; if (p.regen) p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
-      if (p.hero === 'aldric') for (const q of G.players) if (!q.down && Math.hypot(q.x - p.x, q.y - p.y) < 70) q.hp = Math.min(q.maxHp, q.hp + dt);
+      if (p.hero === 'aldric') for (const q of G.players) if (!q.down && Math.hypot(q.x - p.x, q.y - p.y) < 70) { const hb = q.hp; q.hp = Math.min(q.maxHp, q.hp + dt); if (q !== p) p.healed += q.hp - hb; }
       for (const t of p.tempW) t.life -= dt; p.tempW = p.tempW.filter(t => t.life > 0);
     }
     if (G.transT > 0) { G.transT -= dt; if (G.transT <= 0) nextZone(); }
@@ -474,15 +474,15 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     for (const e of G.enemies) { if (e.dead || e.boss) continue; query(e.x, e.y, e.r * 2 + 2, o => { if (o === e) return; const dx = e.x - o.x, dy = e.y - o.y, min = e.r + o.r, dd = dx * dx + dy * dy;
       if (dd < min * min && dd > .01) { const dl = Math.sqrt(dd), push = (min - dl) / dl * .25; if (o.boss) { e.x += dx * push * 2; e.y += dy * push * 2; } else { e.x += dx * push; e.y += dy * push; } } }); }
 
-    for (const p of G.players) { if (p.down || p.afk) continue; for (const id in p.weapons) WUP[id](p, p.weapons[id], dt); }
+    for (const p of G.players) { if (p.down || p.afk) continue; for (const id in p.weapons) { const n0 = G.projs.length; curW = id; WUP[id](p, p.weapons[id], dt); for (let i = n0; i < G.projs.length; i++) G.projs[i].w = id; } } curW = null;
 
-    for (const b of G.projs) { b.life -= dt; if (b.boom) { b.bt += dt; if (b.bt > b.out) { if (!b.back) { b.back = true; b.hit.clear(); } const o = b.owner, dx = o.x - b.x, dy = o.y - 2 - b.y, d = Math.hypot(dx, dy) || 1; b.vx = dx / d * b.sp * 1.1; b.vy = dy / d * b.sp * 1.1; if (d < 10 || o.down) { b.dead = true; continue; } } }
+    for (const b of G.projs) { curW = b.w || null; b.life -= dt; if (b.boom) { b.bt += dt; if (b.bt > b.out) { if (!b.back) { b.back = true; b.hit.clear(); } const o = b.owner, dx = o.x - b.x, dy = o.y - 2 - b.y, d = Math.hypot(dx, dy) || 1; b.vx = dx / d * b.sp * 1.1; b.vy = dy / d * b.sp * 1.1; if (d < 10 || o.down) { b.dead = true; continue; } } }
       if (b.grav) b.vy += b.grav * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.spin) b.rot += b.spin * dt; else b.rot = Math.atan2(b.vy, b.vx);
       if (!b.fuse) query(b.x, b.y, b.r + 26, e => { if (b.dead || e.dead || b.hit.has(e)) return; if (d2(e, b.x, b.y) < (e.r + b.r) ** 2) { b.hit.add(e);
         if (b.explode) { explode(b.x, b.y, b.explode, b.dmg, b.owner); b.dead = true; return; } if (b.slow) e.slow = Math.max(e.slow || 0, b.slow); hit(e, b.dmg, { kb: b.kb, fx: b.x - b.vx * .05, fy: b.y - b.vy * .05 }, b.owner); if (--b.pierce <= 0) b.dead = true; } });
       if (!b.boom && !b.fuse && (b.x < IN.x0 - 4 || b.x > IN.x1 + 4 || b.y > IN.y1 + 8 || (!b.grav && b.y < IN.y0 - 12))) b.life = 0;
       if (b.life <= 0 && !b.dead) { if (b.explode) explode(b.x, b.y, b.explode, b.dmg, b.owner); b.dead = true; } }
-    G.projs = G.projs.filter(b => !b.dead); G.enemies = G.enemies.filter(e => !e.dead);
+    curW = null; G.projs = G.projs.filter(b => !b.dead); G.enemies = G.enemies.filter(e => !e.dead);
     for (const b of G.eprojs) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
       if (b.life <= 0 || b.x < IN.x0 - 6 || b.x > IN.x1 + 6 || b.y < IN.y0 - 12 || b.y > IN.y1 + 6) { b.dead = true; continue; }
       for (const p of G.players) if (!p.down && Math.abs(p.x - b.x) < b.r + 6 && Math.abs(p.y - b.y) < b.r + 7) { hurtPlayer(p, b.dmg); b.dead = true; break; } }
@@ -527,12 +527,13 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     const O = []; for (const q of G.portals) O.push(R(q.x), R(q.y), Math.round((1 - Math.max(0, q.t) / q.m) * 100)); s.O = O;
     s.V = G.ev; G.ev = []; G.nNum = 0; return s;
   }
+  function report(p) { return { dmg: Math.round(p.dmg), taken: Math.round(p.taken), healed: Math.round(p.healed), revs: p.revs, by: Object.entries(p.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, Math.round(v)]) }; }
   function meState(id) { const p = find(id); if (!p) return null;
     return { id, rr: p.rerolls, dc: Math.max(0, Math.round(p.dashCd / 2.2 * 100)), lvl: G.lvl,  xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed,  kills: p.kills,
       w: Object.entries(p.weapons).map(([k, w]) => [k, w.lvl, w.evo ? 1 : 0]), ps: Object.entries(p.passives), ch: p.choices, cs: p.cs || 0, ct: p.choices ? Math.ceil(p.chooseT) : 0 }; }
 
   genTraps();
-  return { G, addPlayer, removePlayer, setInput, reroll, dash, setAfk, emote, choose, update, snapshot, meState };
+  return { G, report, addPlayer, removePlayer, setInput, reroll, dash, setAfk, emote, choose, update, snapshot, meState };
 }
 
 return { createGame, MODS, SKINS, dailyOf, trapState, DIFFS, TRAP_IDS, TRAP_INFO, EVENT_IDS, BLESS, SHOP, cleanMeta, MAPS, WORLDS, LAST_WAVE, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
