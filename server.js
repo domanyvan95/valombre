@@ -61,7 +61,9 @@ function claimName(c, rawName, rawToken) {
 const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(JSON.stringify(o)); };
 const topCache = new Map();
 async function apiTop(req, res) {
-  const q = new URLSearchParams((req.url || '').split('?')[1] || ''), world = Core.WORLDS.some(w => w.id === q.get('world')) ? q.get('world') : 'w1';
+  const q = new URLSearchParams((req.url || '').split('?')[1] || ''), qw = q.get('world') || '';
+  if (/^d\d{4}-\d\d-\d\d$/.test(qw)) { try { json(res, 200, { world: qw, store: store.kind, daily: await store.top(qw, 'daily') }); } catch (e) { json(res, 500, { err: 'Classement indisponible' }); } return; }
+  const world = Core.WORLDS.some(w => w.id === qw) ? qw : 'w1';
   const c = topCache.get(world); if (c && Date.now() - c.at < 10000) { json(res, 200, c.data); return; }
   try { const data = { world, store: store.kind, solo: await store.top(world, 'solo'), team: await store.top(world, 'team'), inf: await store.top(world, 'inf') }; topCache.set(world, { at: Date.now(), data }); json(res, 200, data); }
   catch (e) { console.error('top', e.message); json(res, 500, { err: 'Classement indisponible' }); }
@@ -79,17 +81,20 @@ function apiScore(req, res) {
     if (!/^[\p{L}\p{N} _-]{3,14}$/u.test(name) || !/^[a-z0-9]{12,40}$/.test(token)) { json(res, 400, { err: 'Pseudo invalide' }); return; }
     const owner = NAMES.get(k); if (owner && owner !== token) { json(res, 403, { err: 'Pseudo d\'un autre joueur' }); return; }
     if (!owner) claimName({}, name, token);
+    const parisDay = off => new Date(Date.now() - off * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+    const daily = typeof m.daily === 'string' && (m.daily === parisDay(0) || m.daily === parisDay(1)) ? m.daily : null;
     const world = Core.WORLDS.some(w => w.id === m.world) ? m.world : null, wave = m.wave | 0, kills = m.kills | 0, time = m.time | 0, inf = !!m.inf, win = !!m.win && !inf, diff = cleanDiff(m.diff);
     if (!world || !Core.HERO_IDS.includes(m.hero) || wave < 1 || wave > (inf ? 999 : Core.LAST_WAVE) || time < (wave - 1) * 44 - 5 || time > 200000 || kills < 0 || kills > time * 40 + 100 || (win && wave !== Core.LAST_WAVE)) { json(res, 400, { err: 'Partie invalide' }); return; }
-    recordScore({ world, diff, mode: inf ? 'inf' : 'solo', k, name, heroes: m.hero, players: 1, wave, kills, time, win }).then(() => json(res, 200, { ok: 1 }));
+    recordScore({ world: daily ? 'd' + daily : world, diff, mode: daily ? 'daily' : inf ? 'inf' : 'solo', k, name, heroes: m.hero, players: 1, wave, kills, time, win }).then(() => json(res, 200, { ok: 1 }));
   });
 }
 function cleanName(n) { n = String(n || '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 14); return n || 'Joueur'; }
+const cleanSkin = k => Math.max(0, Math.min(Core.SKINS.length - 1, k | 0));
 const cleanDiff = d => Math.max(0, Math.min(2, d | 0));
 function cleanHero(h) { return Core.HERO_IDS.includes(h) ? h : 'brakk'; }
 function cleanMap(m) { return Core.WORLDS.some(w => w.id === m) ? m : (m === 'cendre' ? 'w2' : 'w1'); }
 function lobbyMsg(room) {
-  return { t: 'lobby', code: room.code, host: room.host, state: room.state, map: room.map, diff: room.diff, inf: room.inf ? 1 : 0, players: room.clients.map(c => ({ id: c.id, name: c.name, hero: c.hero })) };
+  return { t: 'lobby', code: room.code, host: room.host, state: room.state, map: room.map, diff: room.diff, inf: room.inf ? 1 : 0, players: room.clients.map(c => ({ id: c.id, name: c.name, hero: c.hero, skin: c.skin | 0 })) };
 }
 function broadcast(room, o) { const m = typeof o === 'string' ? o : JSON.stringify(o); for (const c of room.clients) send(c.ws, m); }
 
@@ -104,7 +109,7 @@ function leave(c) {
 }
 function startGame(room) {
   room.game = Core.createGame(false, room.map, { diff: room.diff, inf: room.inf });
-  for (const c of room.clients) room.game.addPlayer(c.id, c.name, c.hero, c.meta);
+  for (const c of room.clients) room.game.addPlayer(c.id, c.name, c.hero, c.meta, c.skin);
   room.state = 'play'; room.paused = false; room.speed = 1; room.tick = 0;
   broadcast(room, { t: 'start' });
 }
@@ -122,7 +127,7 @@ wss.on('connection', ws => {
       case 'create': {
         if (room) return;
         { const err = claimName(c, m.name, m.token); if (err) { send(ws, { t: 'err', msg: err, nameErr: true }); return; } }
-        c.hero = cleanHero(m.hero); c.meta = Core.cleanMeta(m.meta);
+        c.hero = cleanHero(m.hero); c.meta = Core.cleanMeta(m.meta); c.skin = cleanSkin(m.skin);
         const r = { code: makeCode(), map: cleanMap(m.map), diff: cleanDiff(m.diff), inf: !!m.inf, clients: [c], host: c.id, state: 'lobby', game: null, speed: 1, paused: false, tick: 0 };
         rooms.set(r.code, r); c.room = r;
         send(ws, { t: 'you', id: c.id }); broadcast(r, lobbyMsg(r));
@@ -135,12 +140,12 @@ wss.on('connection', ws => {
         if (r.state !== 'lobby') { send(ws, { t: 'err', msg: 'Cette partie a déjà commencé. Attends la fin ou crée la tienne.' }); return; }
         if (r.clients.length >= MAX_PLAYERS) { send(ws, { t: 'err', msg: 'La partie est complète (4 joueurs).' }); return; }
         { const err = claimName(c, m.name, m.token); if (err) { send(ws, { t: 'err', msg: err, nameErr: true }); return; } }
-        c.hero = cleanHero(m.hero); c.meta = Core.cleanMeta(m.meta);
+        c.hero = cleanHero(m.hero); c.meta = Core.cleanMeta(m.meta); c.skin = cleanSkin(m.skin);
         r.clients.push(c); c.room = r;
         send(ws, { t: 'you', id: c.id }); broadcast(r, lobbyMsg(r));
         break;
       }
-      case 'hero': if (room && room.state === 'lobby') { c.hero = cleanHero(m.hero); broadcast(room, lobbyMsg(room)); } break;
+      case 'hero': if (room && room.state === 'lobby') { c.hero = cleanHero(m.hero); if (m.skin !== undefined) c.skin = cleanSkin(m.skin); broadcast(room, lobbyMsg(room)); } break;
       case 'map': if (room && room.host === c.id && room.state === 'lobby') { room.map = cleanMap(m.m); if (m.diff !== undefined) room.diff = cleanDiff(m.diff); if (m.inf !== undefined) room.inf = !!m.inf; broadcast(room, lobbyMsg(room)); } break;
       case 'start': if (room && room.host === c.id && room.state === 'lobby') startGame(room); break;
       case 'in': if (room && room.game) room.game.setInput(c.id, m.x, m.y); break;
@@ -194,7 +199,7 @@ setInterval(() => {
       const G = g.G;
       { const names = G.players.map(p => p.name);
         recordScore({ world: Core.WORLDS[G.wi].id, diff: G.diff, mode: G.inf ? 'inf' : G.players.length > 1 ? 'team' : 'solo', k: names.map(nameKey).sort().join('+'), name: names.join(' · ').slice(0, 80), heroes: G.players.map(p => p.hero).join(','), players: G.players.length, wave: Math.max(1, G.wave), kills: G.kills, time: Math.floor(G.t), win: !!G.win }); }
-      broadcast(room, { t: 'over', diff: G.diff, inf: G.inf ? 1 : 0, gold: Math.floor(G.gold), win: G.win ? 1 : 0, world: Core.WORLDS[G.wi].name, zone: G.zone, time: Math.floor(G.t), wave: Math.max(1, G.wave), kills: G.kills, players: G.players.map(p => ({ name: p.name, hero: p.hero, kills: p.kills, lvl: p.lvl })) });
+      broadcast(room, { t: 'over', diff: G.diff, inf: G.inf ? 1 : 0, gold: Math.floor(G.gold), win: G.win ? 1 : 0, world: Core.WORLDS[G.wi].name, zone: G.zone, time: Math.floor(G.t), wave: Math.max(1, G.wave), kills: G.kills, bosses: G.bossKills, elites: G.eliteKills, events: G.evUsed, players: G.players.map(p => ({ id: p.id, name: p.name, hero: p.hero, kills: p.kills, lvl: p.lvl, skin: p.skin, evos: Object.values(p.weapons).filter(w => w.evo).length })) });
       room.state = 'lobby'; room.game = null;
       for (const x of [...room.clients]) if (x.gone) { leave(x); if (wss.clientsInfo) wss.clientsInfo.delete(x); }
       if (!rooms.has(room.code)) continue;
