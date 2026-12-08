@@ -52,6 +52,12 @@ const ETYPES = {
   wraith: { hp: 30, spd: 36, dmg: 7, xp: 3, r: 6, col: '#6a6a88', h: 13, fly: true },
   warorc: { hp: 95, spd: 27, dmg: 11, xp: 7, r: 8, col: '#4a5a4a', h: 15, kbRes: .4 },
   troll: { hp: 190, spd: 22, dmg: 15, xp: 12, r: 9, col: '#6a6458', h: 17, kbRes: .25 },
+  // nouvelles zones
+  wolf: { hp: 14, spd: 58, dmg: 4, xp: 2, r: 6, col: '#8a8a90', h: 10 },
+  spider: { hp: 11, spd: 46, dmg: 4, xp: 1, r: 6, col: '#4a2a4a', h: 9 },
+  zombie: { hp: 34, spd: 24, dmg: 7, xp: 3, r: 6, col: '#6a8a4a', h: 15 },
+  magma: { hp: 40, spd: 26, dmg: 8, xp: 4, r: 7, col: '#ff6a20', h: 14 },
+  knight: { hp: 70, spd: 30, dmg: 10, xp: 6, r: 7, col: '#5a5a6a', h: 16, kbRes: .5 },
 };
 const BOSSES = [
   { id: 'b_orc', name: 'Gorvak, le Roi Orc', sub: 'Il fonce droit sur vous !', hp: 900, spd: 30, dmg: 18, r: 20, sc: 3, h: 15, col: '#6fa04a' },
@@ -59,15 +65,34 @@ const BOSSES = [
   { id: 'b_slime', name: 'Gloubor, le Slime Roi', sub: 'Il bondit et se divise !', hp: 1000, spd: 0, dmg: 16, r: 22, sc: 3.5, h: 10, col: '#5a9aff' },
   { id: 'b_demon', name: 'Vexar, le Démon ailé', sub: 'Esquive ses boules de feu !', hp: 800, spd: 48, dmg: 14, r: 16, sc: 3, h: 14, col: '#ff5a3a' },
   { id: 'b_golem', name: 'Kronn, le Colosse', sub: 'Fuis quand il frappe le sol !', hp: 1300, spd: 18, dmg: 22, r: 22, sc: 3, h: 16, col: '#9aa2ae' },
+  // boss finaux (un par monde, hors rotation)
+  { id: 'f_dragon', name: 'Draconis, le Dragon de Valombre', sub: 'Le gardien final du monde !', hp: 2400, spd: 34, dmg: 22, r: 26, sc: 3, h: 20, col: '#d23a2a', final: true },
+  { id: 'f_lord', name: 'Morgrath, le Seigneur des Cendres', sub: 'Le maître des Terres de Cendrenoire !', hp: 2600, spd: 30, dmg: 24, r: 20, sc: 3, h: 22, col: '#ff6a20', final: true },
 ];
+const NB_ROT = 5; // les 5 premiers boss tournent aux vagues 5, 10, 15, 20, 25
 for (const B of BOSSES) ETYPES[B.id] = { hp: B.hp, spd: B.spd, dmg: B.dmg, xp: 0, r: B.r, col: B.col, h: B.h, kbRes: .04 };
 const ETYPE_IDS = Object.keys(ETYPES);
+// t = temps passé dans la zone (s)
 const MAPS = [
   { id: 'plaine', name: 'Plaine de Valombre', d: 'Herbe, ruines et tombes', minion: 'skel',
     mix: t => [['slime', t < 150 ? 10 : 3], ['goblin', t > 20 ? 8 : 0], ['bat', t > 55 ? 6 : 0], ['skel', t > 110 ? 7 : 0], ['orc', t > 200 ? (t > 420 ? 6 : 3) : 0]] },
+  { id: 'foret', name: 'Forêt de Brumesombre', d: 'Arbres noirs, champignons et lucioles', minion: 'spider',
+    mix: t => [['wolf', 8], ['spider', t > 10 ? 8 : 2], ['goblin', 5], ['bat', 4], ['orc', t > 180 ? 5 : 1]] },
+  { id: 'crypte', name: 'Cimetière maudit', d: 'Tombes, brume et morts-vivants', minion: 'zombie',
+    mix: t => [['zombie', 9], ['skel', 8], ['bat', 4], ['wraith', t > 30 ? 5 : 1], ['orc', t > 120 ? 4 : 1]] },
   { id: 'cendre', name: 'Terres de Cendrenoire', d: 'Roche volcanique, lave et cendres', minion: 'wraith',
     mix: t => [['ashgob', t < 150 ? 10 : 3], ['imp', t > 20 ? 7 : 0], ['hound', t > 55 ? 6 : 0], ['wraith', t > 110 ? 7 : 0], ['warorc', t > 200 ? (t > 420 ? 6 : 3) : 0], ['troll', t > 320 ? (t > 520 ? 4 : 2) : 0]] },
+  { id: 'forge', name: 'Mines de Forge-Noire', d: 'Galeries, rails et coulées de lave', minion: 'magma',
+    mix: t => [['ashgob', 6], ['hound', 7], ['magma', t > 10 ? 7 : 2], ['imp', 5], ['warorc', t > 120 ? 5 : 2], ['troll', t > 240 ? 2 : 0]] },
+  { id: 'citadelle', name: 'Citadelle des Cendres', d: 'Dalles noires, braseros et chaînes', minion: 'knight',
+    mix: t => [['knight', 8], ['warorc', 6], ['wraith', 5], ['hound', 4], ['troll', t > 60 ? 3 : 1], ['imp', 3]] },
 ];
+const WORLDS = [
+  { id: 'w1', name: 'Monde 1 — Valombre', short: 'Valombre', zones: [0, 1, 2], final: 'f_dragon' },
+  { id: 'w2', name: 'Monde 2 — Cendrenoire', short: 'Cendrenoire', zones: [3, 4, 5], final: 'f_lord' },
+];
+const WAVES_PER_ZONE = 10, LAST_WAVE = 30;
+const worldOf = id => { const i = WORLDS.findIndex(w => w.id === id); if (i >= 0) return i; if (id === 'cendre') return 1; return 0; };
 const EPROJ_IDS = ['orb', 'fire', 'rock'];
 const PROJ_IDS = ['dagger', 'arrow', 'bolt', 'fire', 'axe'];
 const PICK_IDS = ['chest', 'food', 'magnet', 'heart', 'scroll'];
@@ -76,9 +101,9 @@ const SPAWN = [[240, 150], [214, 150], [266, 150], [240, 178]];
 const xpFor = l => Math.floor(3 + l * 3 + Math.pow(l, 1.5) * .5);
 const xpMul = lvl => 1 / (1 + .08 * (lvl - 1));
 
-function createGame(solo, mapId) {
-  const MI = Math.max(0, MAPS.findIndex(m => m.id === mapId)), MAP = MAPS[MI];
-  const G = { solo, map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
+function createGame(solo, worldId) {
+  const WI = worldOf(worldId), WORLD = WORLDS[WI]; let MI = WORLD.zones[0], MAP = MAPS[MI];
+  const G = { solo, world: WORLD.id, wi: WI, zone: 0, zoneStart: 0, transT: 0, gateBoss: null, finalBoss: null, win: false, warns: [], map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
   let sfxSeen = new Set();
   const EV = o => { if (o.k === 'num') { if (G.nNum >= 60) return; G.nNum++; } if (G.ev.length < 500) G.ev.push(o); };
   const SFX = (s, p) => { const k = s + (p == null ? '' : ':' + p); if (sfxSeen.has(k)) return; sfxSeen.add(k); EV({ k: 'sfx', s, p }); };
@@ -116,7 +141,7 @@ function createGame(solo, mapId) {
     query(p.x, p.y, Rr + 26, e => { if (d2(e, p.x, p.y) < (Rr + e.r) ** 2) hit(e, 22, { kb: 260, fx: p.x, fy: p.y }, p); }); SFX('boom'); EV({ k: 'shake', v: 4 }); }
 
   /* ---------- ennemis ---------- */
-  function pickType() { const ws = MAP.mix(G.t);
+  function pickType() { const ws = MAP.mix(G.t - G.zoneStart);
     let s = 0; for (const w of ws) s += w[1]; let r = Math.random() * s; for (const w of ws) { r -= w[1]; if (r <= 0) return w[0]; } return ws[0][0]; }
   function makeEnemy(type, x, y) { const T = ETYPES[type], m = (1 + G.t / 75) * (1 + .25 * (nP() - 1));
     return { id: G.eid++, type, x, y, hp: T.hp * m, maxHp: T.hp * m, spd: T.spd * rnd(.9, 1.1), dmg: T.dmg * (1 + G.t / 400), xp: T.xp, r: T.r, h: T.h, col: T.col, kbRes: T.kbRes ?? 1, kbx: 0, kby: 0, flash: 0, ht: {}, face: 1, ph: rnd(TAU), sc: 1, dead: false }; }
@@ -128,11 +153,23 @@ function createGame(solo, mapId) {
     for (let i = 0; i < n && tries < 500; tries++) { const sd = (Math.random() * 4) | 0; let x, y;
       if (sd === 0) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y0 + 14; } else if (sd === 1) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y1 - 14; } else if (sd === 2) { x = IN.x0 + 14; y = rnd(IN.y0 + 14, IN.y1 - 14); } else { x = IN.x1 - 14; y = rnd(IN.y0 + 14, IN.y1 - 14); }
       if (G.players.some(p => Math.hypot(x - p.x, y - p.y) < 70)) continue; G.portals.push({ x, y, type: t, t: 1 + i * .04, m: 1 + i * .04 }); i++; } }
-  function spawnBoss() { G.bossCount++; const bi = (G.bossCount - 1) % BOSSES.length, tier = Math.floor((G.bossCount - 1) / BOSSES.length), B = BOSSES[bi];
+  function spawnBoss() { G.bossCount++; const bi = (G.bossCount - 1) % NB_ROT, tier = Math.floor((G.bossCount - 1) / NB_ROT), B = BOSSES[bi];
     const e = makeEnemy(B.id, 240, IN.y0 + 12); G.gfl[0] = 1.2;
     e.boss = true; e.bi = bi; e.hp = e.maxHp = B.hp * (1 + (G.bossCount - 1) * .9) * (1 + G.t / 300) * (1 + .7 * (nP() - 1)); e.r = B.r; e.h = B.h; e.sc = B.sc;
     e.spd = B.spd * (1 + tier * .15); e.dmg = B.dmg * (1 + G.t / 400); e.xp = 0; e.kbRes = .04; e.ct = 3; e.tele = 0; e.charge = 0; e.t2 = 5; e.tp = 0; e.split = 0; e.tier = tier;
     G.enemies.push(e); G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'VAGUE ' + G.wave + ' · BOSS', b: B.name + ' — ' + B.sub }); EV({ k: 'shake', v: 6 }); }
+  function spawnFinal() { const bi = BOSSES.findIndex(b => b.id === WORLD.final), B = BOSSES[bi];
+    const e = makeEnemy(B.id, 240, IN.y0 + 18); G.gfl[0] = 2;
+    e.boss = true; e.final = true; e.bi = bi; e.hp = e.maxHp = B.hp * 2.2 * (1 + G.t / 300) * (1 + .9 * (nP() - 1)); e.r = B.r; e.h = B.h; e.sc = B.sc;
+    e.spd = B.spd; e.dmg = B.dmg * (1 + G.t / 400); e.xp = 0; e.kbRes = 0; e.ct = 3; e.tele = 0; e.charge = 0; e.t2 = 0; e.tier = 1; e.step = 0; e.burst = 0;
+    G.enemies.push(e); G.boss = e; G.finalBoss = e; SFX('boss'); EV({ k: 'banner', a: 'BOSS FINAL', b: B.name + ' — ' + B.sub }); EV({ k: 'shake', v: 10 }); }
+  function warn(x, y, Rr, delay, dmg) { if (G.warns.length < 40) G.warns.push({ x: clamp(x, IN.x0 + 10, IN.x1 - 10), y: clamp(y, IN.y0 + 10, IN.y1 - 10), R: Rr, t: delay, m: delay, dmg }); }
+  function nextZone() {
+    G.zone++; MI = WORLD.zones[G.zone]; MAP = MAPS[MI]; G.mi = MI; G.map = MAP.id; G.zoneStart = G.t;
+    G.enemies = []; G.eprojs = []; G.projs = []; G.portals = []; G.pickups = []; G.warns = []; G.boss = null;
+    G.players.forEach((p, i) => { const sp = SPAWN[i % 4]; p.x = sp[0]; p.y = sp[1]; if (p.down) { p.down = false; p.hp = p.maxHp * .5; p.rev = 0; } else p.hp = Math.min(p.maxHp, p.hp + p.maxHp * .3); p.inv = 2.5; });
+    G.nextWave = G.t + 4; G.spawnT = 2;
+    EV({ k: 'zone', z: G.zone, m: MI }); EV({ k: 'banner', a: 'ZONE ' + (G.zone + 1) + '/3', b: MAP.name }); SFX('level'); }
   function eShoot(x, y, a, spd, dmg, img, r) { if (G.eprojs.length < 160) G.eprojs.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, dmg, img, r: r || 4, life: 5 }); }
   function slam(e, Rr) { EV({ k: 'fx', f: 'ring', x: R(e.x), y: R(e.y), R: R(Rr), l: .4, c: e.col }); EV({ k: 'shake', v: 5 }); SFX('boom');
     for (const p of G.players) if (!p.down && Math.hypot(p.x - e.x, p.y - e.y) < Rr + 6) hurtPlayer(p, e.dmg * 1.2); }
@@ -160,6 +197,20 @@ function createGame(solo, mapId) {
         if (e.tele > 0) { e.tele -= dt; sp *= .4; if (e.tele <= 0) { const k = 3 + 2 * n, base = Math.atan2(dy, dx); for (let i = 0; i < k; i++) eShoot(e.x, e.y, base + (i - (k - 1) / 2) * .2, 125, e.dmg * .8, 'fire', 4); SFX('boom'); } }
         else if (e.ct <= 0) { e.ct = 2.4; e.tele = .35; }
         break; }
+      case 'f_dragon': case 'f_lord': {
+        const rage = e.hp < e.maxHp * .5, cd = rage ? 2.2 : 3.2, seq = e.type === 'f_dragon' ? ['breath', 'dash', 'meteors', 'breath', 'summon'] : ['ring', 'dash', 'meteors', 'summon', 'ring'];
+        if (d < 60 && !e.charge) sp *= .3;
+        if (e.burst > 0) { e.t2 -= dt; sp = 0; if (e.t2 <= 0) { e.burst--; e.t2 = .22; const k = rage ? 11 : 9, base = Math.atan2(dy, dx); for (let i = 0; i < k; i++) eShoot(e.x, e.y, base + (i - (k - 1) / 2) * .11, 140, e.dmg * .7, 'fire', 4); SFX('boom'); } }
+        else if (e.charge > 0) { e.charge -= dt; vx = e.cdx; vy = e.cdy; sp = 195; }
+        else if (e.tele > 0) { e.tele -= dt; sp = 0;
+          if (e.tele <= 0) { const a = e.atk;
+            if (a === 'breath') { e.burst = 3; e.t2 = 0; }
+            else if (a === 'dash') { e.charge = .8; e.cdx = dx / d; e.cdy = dy / d; }
+            else if (a === 'meteors') { const k = (rage ? 8 : 5) + nP(); for (let i = 0; i < k; i++) { const p = G.players.filter(q => !q.down)[i % Math.max(1, G.players.filter(q => !q.down).length)]; const tx = p ? p.x : 240, ty = p ? p.y : 144; warn(tx + (i < nP() ? 0 : rnd(-70, 70)), ty + (i < nP() ? 0 : rnd(-50, 50)), 22, 1.1 + i * .08, e.dmg * 1.1); } SFX('zap'); }
+            else if (a === 'summon') { for (let i = 0; i < 4 + nP(); i++) { const ang = i * TAU / (4 + nP()); G.portals.push({ x: clamp(e.x + Math.cos(ang) * 50, IN.x0 + 14, IN.x1 - 14), y: clamp(e.y + Math.sin(ang) * 36, IN.y0 + 14, IN.y1 - 14), type: MAP.minion, t: .9, m: .9 }); } }
+            else if (a === 'ring') { for (let w = 0; w < 2; w++) { const k = rage ? 20 : 16, o = w * Math.PI / k; for (let i = 0; i < k; i++) eShoot(e.x, e.y, o + i * TAU / k, 80 + w * 25, e.dmg * .7, 'fire', 4); } SFX('boom'); EV({ k: 'shake', v: 4 }); } } }
+        else if (e.ct <= 0) { e.ct = cd; e.atk = seq[e.step++ % seq.length]; e.tele = e.atk === 'dash' ? .6 : .7; }
+        break; }
       case 'b_golem':
         if (e.tele > 0) { e.tele -= dt; sp = 0; if (e.tele <= 0) { slam(e, 64); const k = 6 + 2 * n, o = Math.random() * TAU; for (let i = 0; i < k; i++) eShoot(e.x, e.y, o + i * TAU / k, 105, e.dmg * .8, 'rock', 4); } }
         else if (e.ct <= 0) { e.ct = 4; e.tele = .8; }
@@ -174,7 +225,10 @@ function createGame(solo, mapId) {
     EV({ k: 'num', x: R(e.x), y: R(e.y - e.h * e.sc / 2), v: R(d), c: crit ? 1 : 0 }); SFX('hit'); if (e.hp <= 0) kill(e, p); }
   function kill(e, p) { e.dead = true; G.kills++; p.kills++; EV({ k: 'puff', x: R(e.x), y: R(e.y), c: e.col, n: e.boss ? 40 : 7 });
     const xp = e.boss ? 100 : e.xp; teamXP(xp); EV({ k: 'xp', x: R(e.x), y: R(e.y), n: Math.min(6, 1 + xp) }); SFX('gem');
-    if (e.boss) { G.pickups.push({ x: e.x, y: e.y, t: 'chest' }); G.boss = null; SFX('boom'); EV({ k: 'shake', v: 8 }); vacuum(); return; }
+    if (e.final) { G.boss = null; G.finalBoss = null; G.win = true; G.over = true; SFX('level'); EV({ k: 'shake', v: 12 }); EV({ k: 'banner', a: 'VICTOIRE !', b: WORLD.name + ' terminé !' }); return; }
+    if (e.boss) { G.pickups.push({ x: e.x, y: e.y, t: 'chest' }); if (G.boss === e) G.boss = null; SFX('boom'); EV({ k: 'shake', v: 8 }); vacuum();
+      if (e === G.gateBoss) { G.gateBoss = null; G.transT = 5; EV({ k: 'banner', a: 'ZONE TERMINÉE !', b: 'En route vers : ' + MAPS[WORLD.zones[G.zone + 1]].name }); }
+      return; }
     const r = Math.random(), dp = t => { if (G.pickups.length < 40) G.pickups.push({ x: e.x, y: e.y, t, life: 20 }); };
     if (r < .03) dp('heart'); else if (r < .04) dp('food'); else if (r < .06) dp('scroll'); else if (r < .064) dp('magnet');
     if (p.hero === 'nyx' && Math.random() < .15 && p.tempW.length < 8 && !p.down) { p.tempW.push({ life: 10 }); heal(p, 2, true); } }
@@ -247,8 +301,15 @@ function createGame(solo, mapId) {
       p.inv -= dt; p.critBuff -= dt; if (p.regen) p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
       for (const t of p.tempW) t.life -= dt; p.tempW = p.tempW.filter(t => t.life > 0);
     }
-    if (G.t >= G.nextWave) { G.nextWave += 45; G.wave++; if (G.wave % 5 === 0) { horde(); spawnBoss(); } else { EV({ k: 'banner', a: 'VAGUE ' + G.wave, b: G.wave === 1 ? 'Les monstres sortent des bois…' : 'Une horde approche !' }); if (G.wave > 1) horde(); } }
-    G.spawnT -= dt; const iv = Math.max(.07, 1.4 / (1 + G.t / 45) / (1 + .6 * (nP() - 1))); while (G.spawnT <= 0) { G.spawnT += iv; spawnAtGate(pickType()); }
+    if (G.transT > 0) { G.transT -= dt; if (G.transT <= 0) nextZone(); }
+    G.hold = G.wave >= LAST_WAVE || (G.wave % WAVES_PER_ZONE === 0 && G.wave > 0 && !!G.gateBoss);
+    if (G.transT <= 0 && G.t >= G.nextWave) {
+      if (G.hold) G.nextWave = G.t + 1;
+      else { G.nextWave = G.t + 45; G.wave++;
+        if (G.wave === LAST_WAVE) { horde(); spawnFinal(); }
+        else if (G.wave % 5 === 0) { horde(); spawnBoss(); if (G.wave % WAVES_PER_ZONE === 0) G.gateBoss = G.boss; }
+        else { const wz = (G.wave - 1) % WAVES_PER_ZONE; EV({ k: 'banner', a: 'VAGUE ' + G.wave + '/' + LAST_WAVE, b: G.wave === 1 ? 'Les monstres sortent des bois…' : wz === 0 ? MAP.name : 'Une horde approche !' }); if (G.wave > 1) horde(); } } }
+    if (G.transT <= 0) G.spawnT -= dt; const iv = Math.max(.07, 1.4 / (1 + G.t / 45) / (1 + .6 * (nP() - 1))); while (G.spawnT <= 0) { G.spawnT += iv; spawnAtGate(pickType()); }
     for (let i = 0; i < 4; i++) G.gfl[i] -= dt;
     for (const q of G.portals) { q.t -= dt; if (q.t <= 0) { q.dead = true; if (G.enemies.length < maxE() + 40) { G.enemies.push(makeEnemy(q.type, q.x, q.y)); EV({ k: 'puff', x: R(q.x), y: R(q.y), c: '#b070ff', n: 6 }); } } } G.portals = G.portals.filter(q => !q.dead);
 
@@ -276,6 +337,9 @@ function createGame(solo, mapId) {
       if (b.life <= 0 || b.x < IN.x0 - 6 || b.x > IN.x1 + 6 || b.y < IN.y0 - 12 || b.y > IN.y1 + 6) { b.dead = true; continue; }
       for (const p of G.players) if (!p.down && Math.abs(p.x - b.x) < b.r + 6 && Math.abs(p.y - b.y) < b.r + 7) { hurtPlayer(p, b.dmg); b.dead = true; break; } }
     G.eprojs = G.eprojs.filter(b => !b.dead);
+    for (const w of G.warns) { w.t -= dt; if (w.t <= 0) { w.dead = true; EV({ k: 'fx', f: 'boom', x: R(w.x), y: R(w.y), R: w.R, l: .35 }); EV({ k: 'puff', x: R(w.x), y: R(w.y), c: '#ff8a30', n: 8 }); SFX('boom');
+      for (const p of G.players) if (!p.down && Math.hypot(p.x - w.x, p.y - w.y) < w.R + 5) hurtPlayer(p, w.dmg); } }
+    G.warns = G.warns.filter(w => !w.dead);
 
     for (const k of G.pickups) { const tp = nearestPlayer(k.x, k.y); if (!tp) break; const dist = Math.hypot(tp.x - k.x, tp.y - k.y);
       if (!k.mag && dist < tp.magnet) k.mag = true;
@@ -295,13 +359,14 @@ function createGame(solo, mapId) {
 
   /* ---------- état envoyé aux écrans ---------- */
   function snapshot() {
-    const s = { M: G.mi, tm: Math.round(G.t * 100) / 100, w: Math.max(1, G.wave), nw: Math.max(0, Math.ceil(G.nextWave - G.t)), k: G.kills, ov: G.over ? 1 : 0, g: G.gfl.map(v => v > 0 ? Math.min(99, (v * 100) | 0) : 0) };
+    const s = { M: G.mi, Z: G.zone, WI: G.wi, hold: G.hold ? 1 : 0, tr: G.transT > 0 ? Math.ceil(G.transT) : 0, win: G.win ? 1 : 0, fin: G.finalBoss ? 1 : 0, tm: Math.round(G.t * 100) / 100, w: Math.max(1, G.wave), nw: Math.max(0, Math.ceil(G.nextWave - G.t)), k: G.kills, ov: G.over ? 1 : 0, g: G.gfl.map(v => v > 0 ? Math.min(99, (v * 100) | 0) : 0) };
     s.P = G.players.map(p => { const sh = p.weapons.shield, ws = p.weapons.wisp, au = p.weapons.aura;
       return [p.id, HERO_IDS.indexOf(p.hero), R(p.x), R(p.y), p.face, Math.ceil(p.hp), Math.ceil(p.maxHp), p.lvl,
         (p.moving ? 1 : 0) | (p.inv > 0 ? 2 : 0) | (p.down ? 4 : 0) | (p.choices && !G.solo ? 8 : 0) | (p.critBuff > 0 ? 16 : 0) | (sh && sh.evo ? 32 : 0),
         Math.round(p.rev * 10), sh && sh.pos ? sh.pos.flatMap(q => [R(q[0]), R(q[1])]) : 0, ws && ws.pos ? ws.pos.flatMap(q => [R(q[0]), R(q[1]), q[2] ? 1 : 0]) : 0, au && au.r ? R(au.r) : 0, p.name]; });
     const E = []; for (const e of G.enemies) { if (e.dead) continue; E.push(e.id, ETYPE_IDS.indexOf(e.type), R(e.x), R(e.y), (e.face < 0 ? 1 : 0) | (e.flash > 0 ? 2 : 0) | (e.boss && e.tele > 0 ? 4 : 0) | (e.boss ? 8 : 0)); } s.E = E;
     s.B = G.boss ? Math.max(0, Math.round(G.boss.hp / G.boss.maxHp * 100)) : -1; s.BN = G.boss ? G.boss.bi : -1;
+    const Wn = []; for (const w of G.warns) Wn.push(R(w.x), R(w.y), w.R, Math.round((1 - w.t / w.m) * 100)); s.W = Wn;
     const Q = []; for (const b of G.eprojs) Q.push(EPROJ_IDS.indexOf(b.img), R(b.x), R(b.y)); s.Q = Q;
     const Pr = []; for (const b of G.projs) Pr.push(PROJ_IDS.indexOf(b.img), R(b.x), R(b.y), Math.round(b.rot * 100)); s.R = Pr;
     const K = []; for (const k of G.pickups) K.push(PICK_IDS.indexOf(k.t), R(k.x), R(k.y), k.life !== undefined && k.life < 4 ? 1 : 0); s.K = K;
@@ -315,5 +380,5 @@ function createGame(solo, mapId) {
   return { G, addPlayer, removePlayer, setInput, choose, update, snapshot, meState };
 }
 
-return { createGame, MAPS, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
+return { createGame, MAPS, WORLDS, LAST_WAVE, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
 });

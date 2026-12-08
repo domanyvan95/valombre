@@ -54,7 +54,7 @@ function claimName(c, rawName, rawToken) {
 }
 function cleanName(n) { n = String(n || '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 14); return n || 'Joueur'; }
 function cleanHero(h) { return Core.HERO_IDS.includes(h) ? h : 'brakk'; }
-function cleanMap(m) { return Core.MAPS.some(x => x.id === m) ? m : Core.MAPS[0].id; }
+function cleanMap(m) { return Core.WORLDS.some(w => w.id === m) ? m : (m === 'cendre' ? 'w2' : 'w1'); }
 function lobbyMsg(room) {
   return { t: 'lobby', code: room.code, host: room.host, state: room.state, map: room.map, players: room.clients.map(c => ({ id: c.id, name: c.name, hero: c.hero })) };
 }
@@ -139,7 +139,7 @@ setInterval(() => {
     }
     if (g.G.over) {
       const G = g.G;
-      broadcast(room, { t: 'over', time: Math.floor(G.t), wave: Math.max(1, G.wave), kills: G.kills, players: G.players.map(p => ({ name: p.name, hero: p.hero, kills: p.kills, lvl: p.lvl })) });
+      broadcast(room, { t: 'over', win: G.win ? 1 : 0, world: Core.WORLDS[G.wi].name, zone: G.zone, time: Math.floor(G.t), wave: Math.max(1, G.wave), kills: G.kills, players: G.players.map(p => ({ name: p.name, hero: p.hero, kills: p.kills, lvl: p.lvl })) });
       room.state = 'lobby'; room.game = null;
       broadcast(room, lobbyMsg(room));
     }
