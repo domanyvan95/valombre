@@ -471,11 +471,11 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     for (const id in PASSIVES) { const l = p.passives[id] || 0; if (l < 5) pool.push({ k: 'p', id, l, wt: l ? 2 : 1.2 }); }
     const out = evos.slice(0, 2); while (out.length < 3 && pool.length) { let s = 0; for (const c of pool) s += c.wt; let r = Math.random() * s, i = 0; for (; i < pool.length; i++) { r -= pool[i].wt; if (r <= 0) break; } const c = pool.splice(Math.min(i, pool.length - 1), 1)[0]; delete c.wt; out.push(c); }
     if (!out.length) out.push({ k: 'food' }); return out; }
-  // Relances : 3 par montée de niveau, la 1re gratuite, les suivantes payées avec l'or de la partie (prix selon la vague)
-  const MAX_RR = 3;
-  function rerollCost(p) { if (p.rrN <= 0) return 0; const base = (4 + G.wave * 1.5) * (p.rrN === 1 ? 1 : 2) * (1 - .15 * (p.meta.reroll || 0)) * ((p.meta.mast || 1) >= 10 ? .8 : 1); return Math.max(1, Math.round(base)); }
+  // Relances illimitées : la 1re de chaque montée de niveau est gratuite, les suivantes coûtent de l'or de la partie,
+  // de plus en plus cher à chaque relance (base × n) et selon l'avancée de la partie (base = 4 + 1,5 × vague)
+  function rerollCost(p) { if (p.rrN <= 0) return 0; const base = (4 + G.wave * 1.5) * p.rrN * (1 - .15 * (p.meta.reroll || 0)) * ((p.meta.mast || 1) >= 10 ? .8 : 1); return Math.max(1, Math.round(base)); }
   function openChoices(p) { p.rrN = 0; p.cs = (p.cs || 0) + 1; p.choices = (p.lvl >= 20 && !p.evoDone) ? [{ k: 'evo', id: p.H.weapon }] : rollChoices(p); p.chooseT = 20; SFX('level', p.id); }
-  function reroll(id) { const p = find(id); if (!p || !p.choices || p.rrN >= MAX_RR || p.choices[0].k === 'evo' && !p.choices[0].combo) return; const c = rerollCost(p);
+  function reroll(id) { const p = find(id); if (!p || !p.choices || p.choices[0].k === 'evo' && !p.choices[0].combo) return; const c = rerollCost(p);
     if (G.gold < c) { EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: 'PAS ASSEZ D\'OR', c: '#ff9a9a' }); return; } G.gold -= c; p.rrN++; p.cs++; p.choices = rollChoices(p); p.chooseT = 20; SFX('gem', p.id); }
   function choose(id, i) { const p = find(id); if (!p || !p.choices) return; const c = p.choices[i | 0]; if (!c) return;
     if (c.k === 'w') { if (p.weapons[c.id]) p.weapons[c.id].lvl = Math.min(5, p.weapons[c.id].lvl + 1); else p.weapons[c.id] = { lvl: 1, t: 0 }; }
@@ -609,7 +609,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     EV({ k: 'banner', a: 'RENFORTS ENNEMIS !', b: "L'équipe adverse vous envoie " + made + ' monstres' }); EV({ k: 'shake', v: 4 }); SFX('boss'); }
   function report(p) { return { dmg: Math.round(p.dmg), taken: Math.round(p.taken), healed: Math.round(p.healed), revs: p.revs, by: Object.entries(p.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, Math.round(v)]) }; }
   function meState(id) { const p = find(id); if (!p) return null;
-    return { id, rg: Math.round(p.range * (p.hero === 'orin' ? 1 + .015 * p.lvl : 1)), rr: p.choices ? MAX_RR - p.rrN : 0, rc: p.choices ? rerollCost(p) : 0, gd: Math.floor(G.gold), dc: Math.max(0, Math.round(p.dashCd / (p.dashMax || 2.2) * 100)), rel: p.relics, lvl: G.lvl,  xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed,  kills: p.kills,
+    return { id, rg: Math.round(p.range * (p.hero === 'orin' ? 1 + .015 * p.lvl : 1)), rr: p.choices ? p.rrN : 0, rc: p.choices ? rerollCost(p) : 0, gd: Math.floor(G.gold), dc: Math.max(0, Math.round(p.dashCd / (p.dashMax || 2.2) * 100)), rel: p.relics, lvl: G.lvl,  xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed,  kills: p.kills,
       w: Object.entries(p.weapons).map(([k, w]) => [k, w.lvl, w.evo ? 1 : 0]), ps: Object.entries(p.passives), ch: p.choices, cs: p.cs || 0, ct: p.choices ? Math.ceil(p.chooseT) : 0 }; }
 
   genTraps();

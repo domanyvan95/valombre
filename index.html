@@ -1028,7 +1028,7 @@ function levelUI(){const ch=me&&me.ch;const lv=$('levelup');
  if(mode==='net'){const c=$('luC');c.classList.remove('hidden');c.textContent='Tu es protégé pendant ton choix · choix automatique dans '+me.ct+' s';}else $('luC').classList.add('hidden');
  if(lvSeq===me.cs&&!lv.classList.contains('hidden'))return;
  lvSeq=me.cs;curChoices=ch;lv.className='screen '+(mode==='net'?'light':'dim');
- const rrb=$('bReroll'),poor=me.rc>(me.gd|0);rrb.classList.toggle('hidden',ch[0].k==='evo'&&!ch[0].combo);rrb.disabled=!(me.rr>0)||poor;rrb.classList.toggle('gold',me.rr>0&&!me.rc);rrb.textContent=!(me.rr>0)?'Plus de relance pour ce niveau':'Relancer les choix · '+(me.rc?me.rc+' or'+(poor?' (pas assez)':''):'gratuit')+' · '+me.rr+'/3';
+ const rrb=$('bReroll'),poor=me.rc>(me.gd|0);rrb.classList.toggle('hidden',ch[0].k==='evo'&&!ch[0].combo);rrb.disabled=poor;rrb.classList.toggle('gold',!me.rc);rrb.textContent='Relancer les choix · '+(me.rc?me.rc+' or'+(poor?' (pas assez)':''):'gratuit');
  if(ch[0].k==='evo'&&!ch[0].combo){const W0=WEAPONS[ch[0].id];$('luT').textContent='ÉVOLUTION ULTIME !';
   $('choices').innerHTML=`<button class="choice evo" data-i="0"><div class="ic"><img src="${ICONURL[ch[0].id]}" alt=""></div><h4>${esc(W0.evo)}</h4><div class="tag">${esc(W0.name)} → ÉVOLUÉ</div><p>${esc(W0.evoD)}</p></button>`;}
  else{$('luT').textContent='NIVEAU SUPÉRIEUR !';
@@ -1337,7 +1337,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.1',VDATE='9 déc. 2026',VNOTE='relances : 3 par niveau, la 1re gratuite, puis payantes en or';
+const VERSION='3.2',VDATE='9 déc. 2026',VNOTE='relances illimitées : la 1re gratuite, puis de plus en plus chères';
 $('ver').textContent='VERSION '+VERSION+' · '+VDATE+' · '+VNOTE;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);
