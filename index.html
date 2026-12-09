@@ -102,6 +102,33 @@ h1.title{font-size:clamp(28px,7vw,62px);color:var(--gold);letter-spacing:3px;tex
 .scbox{width:min(760px,92vw);background:rgba(12,8,20,.9);border:3px solid #e8c547;box-shadow:0 0 0 3px #000;padding:12px 16px 8px}.scbox p{margin:0;min-height:3.3em;font-size:21px;color:#f4ead2;line-height:1.15}
 .scft{display:flex;gap:12px;align-items:center;justify-content:flex-end;font-size:15px;color:#b3a6c2;margin-top:6px}#scN{margin-right:auto}#scSkip{font:inherit;font-size:15px;background:none;border:1px solid #6a5a7a;color:#b3a6c2;padding:3px 8px;cursor:pointer}
 @media (max-height:520px){.scbox p{font-size:17px;min-height:2.4em}.scbox{padding:8px 12px 6px}}
+.mwrap{max-width:1000px}
+.hgrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.card.ht{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 5px;min-height:0;background:var(--panel);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--line);cursor:pointer;color:var(--text);font:inherit}
+.card.ht img{width:44px;height:44px;image-rendering:pixelated}.card.ht span{font-size:16px}.card.ht i{position:absolute;top:2px;right:4px;font-style:normal;font-size:12px}
+.card.ht.sel::after,.card.ht::after{display:none}.hiM{max-width:260px}
+@media (max-height:520px){.xmasn{display:none}.mdesc{font-size:15px;margin:0 0 4px}.mhead h2{font-size:12px}.hinfo{padding:6px 10px;gap:8px}.hiM .stat{font-size:15px}.hiR .pas{font-size:14px}}
+.card.ht.sel{box-shadow:inset 0 0 0 2px var(--gold),0 0 14px rgba(232,197,71,.35)}.card.ht.view{box-shadow:inset 0 0 0 2px #9ad8ff}.card.ht.lock img{filter:grayscale(1) brightness(.55)}.card.ht::before{display:none}
+.hinfo{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1.3fr);gap:14px;align-items:center;text-align:left;margin-top:8px;background:var(--panel);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--line);padding:10px 14px}
+.hiL{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}.hiL img{width:72px;height:72px;image-rendering:pixelated}.hiL b{font-size:19px;font-weight:normal}.hiL span{font-size:16px;color:var(--muted)}
+.hiM .stat{display:flex;justify-content:space-between;font-size:18px}.hiR .pas{margin:4px 0}.hiR .best{margin-top:4px}
+@media (max-width:760px){.hgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.hinfo{grid-template-columns:90px minmax(0,1fr)}.hiR{grid-column:1/-1}.hiL img{width:52px;height:52px}}.mwrap h1.title{margin-bottom:6px}
+.pbar{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 16px}
+.pchip{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--line);padding:6px 12px;font-size:20px}.pchip b{font-size:11px;color:#fff;font-weight:normal}.pchip.gold b{color:#ffe080}
+.lnk{background:none;border:0;cursor:pointer;font-size:16px;padding:0 2px}.ibtn{font:inherit;font-size:19px;background:var(--panel);color:var(--text);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--line);padding:6px 12px;cursor:pointer}.ibtn:hover{box-shadow:inset 0 0 0 2px var(--gold)}
+.hub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 10px}.hub3{margin-top:4px}
+.cat{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-height:118px;padding:14px 16px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.15)),var(--panel);border:4px solid var(--ink);box-shadow:inset 0 0 0 3px var(--line),0 5px 0 #07050b;color:var(--text);font:inherit;cursor:pointer;transition:transform .08s}
+.cat:hover,.cat:focus-visible{transform:translateY(-2px);box-shadow:inset 0 0 0 3px var(--gold),0 7px 0 #07050b;outline:none}.cat:active{transform:translateY(2px);box-shadow:inset 0 0 0 3px var(--gold),0 2px 0 #07050b}
+.cat i{font-style:normal;font-size:30px;line-height:1}.cat b{font-family:'Press Start 2P';font-weight:normal;font-size:12px;color:#fff;margin-top:4px}.cat span{font-size:18px;color:var(--muted);line-height:1.1}
+.cat.c1{border-left-color:#e8c547}.cat.c2{border-left-color:#d94a3a}.cat.c3{border-left-color:#5ab8ff}.cat.c4{border-left-color:#7cf08a}.cat.c5{border-left-color:#ffb040}.cat.c6{border-left-color:#b070ff}
+.cat.c1 b{color:#ffe080}.cat.c2 b{color:#ff8a7a}.cat.c3 b{color:#9ad8ff}.cat.c4 b{color:#9af0a8}.cat.c5 b{color:#ffd08a}.cat.c6 b{color:#d0a8ff}
+.mhead{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin:4px 0 4px}.mhead h2{margin:0;font-size:16px;color:var(--gold)}.mhead .btn{margin:0;font-size:9px;padding:10px 12px}
+.mdesc{color:var(--muted);font-size:19px;margin:2px 0 10px}.sec{font-family:'Press Start 2P';font-size:9px;color:#b3a6c2;text-align:left;margin:12px 0 8px}
+.bigb{font-size:13px;padding:16px 28px}
+.ocards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}.ocard{display:flex;flex-direction:column;gap:8px;align-items:center;background:var(--panel);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--line);padding:14px}.ocard b{font-size:11px;color:#9ad8ff;font-weight:normal}.ocard span{font-size:18px;color:var(--muted)}.ocard .btn{margin:0}
+.mastl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.mastl:empty{display:none}.mrow{display:flex;gap:10px;align-items:center;background:var(--panel);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--line);padding:6px 10px;text-align:left}.mrow img{width:36px;height:36px;image-rendering:pixelated}.mrow div{flex:1}.mrow b{display:block;font-size:19px;color:#fff;font-weight:normal}
+@media (max-width:760px){.hub{grid-template-columns:repeat(2,minmax(0,1fr))}.ocards,.mastl{grid-template-columns:1fr}}
+@media (max-height:520px){.cat{min-height:78px;padding:8px 10px}.cat i{font-size:20px}.cat b{font-size:9px}.cat span{font-size:14px}.hub{gap:8px}.pbar{margin:2px 0 8px}.pchip,.ibtn{font-size:15px;padding:4px 8px}}
 .dfrow{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:-6px 0 4px}.dfrow .btn{font-size:9px;padding:9px 12px;margin:0}.dfrow .btn.on{background:#5ab8ff;color:#0a1020}.dfd{text-align:center;font-size:17px;color:var(--muted);margin:0 0 10px}
 .tabs{display:flex;gap:8px;justify-content:center;margin:6px 0}.tabs .btn{font-size:9px;padding:9px 12px;margin:0}.tabs .btn.sel{background:var(--gold,#e8c547);color:#1a1020}
 .bdl{background:var(--panel);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--line);padding:6px 10px;margin-top:8px;text-align:left;max-height:52vh;overflow:auto}
@@ -240,21 +267,44 @@ table.res img{width:24px;height:24px;image-rendering:pixelated;vertical-align:mi
 </div>
 
 <div id="menu" class="screen dim">
-  <div class="wrap">
+  <div class="wrap mwrap">
     <h1 class="title px">VALOMBRE</h1>
-    <p class="xmasn" id="xmasN"></p><p class="sub">Choisis un monde, traverse ses 3 zones et terrasse son boss final à la vague 25. Termine un monde pour débloquer le suivant. Seul ou à quatre.</p>
-    <div class="who">Joueur : <b class="px" id="whoName">—</b><button class="btn" id="bRename">Changer de pseudo</button><button class="btn" id="bOpts">Options</button><button class="btn gold" id="bShop">Boutique</button><button class="btn" id="bBoard">Classement</button><button class="btn" id="bAch">Succès</button><button class="btn gold" id="bDaily">Défi du jour</button><button class="btn" id="bFriends">Amis</button></div>
-    <div class="maps" id="maps"></div>
-    <div class="dfrow"><div class="tabs" id="diffs"></div><button class="btn" id="bInf">Mode Infini : non</button></div><p class="dfd" id="diffD"></p>
-    <div class="heroes" id="heroes"></div>
-    <div class="modes">
-      <button class="btn gold" id="bStory">📖 Mode histoire</button>
-      <button class="btn gold" id="bSolo">Jouer en solo</button>
-      <button class="btn" id="bCreate">Créer une partie en ligne</button>
-      <div class="join"><input id="code" class="tx code" maxlength="4" autocomplete="off" placeholder="CODE" aria-label="Code de la partie"><button class="btn" id="bJoin">Rejoindre</button></div>
+    <p class="xmasn" id="xmasN"></p>
+    <div class="pbar">
+      <span class="pchip">👤 <b class="px" id="whoName">—</b><button class="lnk" id="bRename" title="Changer de pseudo">✏️</button></span>
+      <span class="pchip gold">🪙 <b class="px" id="whoGold">0</b></span>
+      <button class="ibtn" id="bFriends">👥 Amis</button><button class="ibtn" id="bOpts">⚙️ Options</button>
+    </div>
+    <div id="hub" class="hub">
+      <button class="cat c1" id="bStory"><i>📖</i><b>HISTOIRE</b><span>Une grande aventure en monde ouvert pour chaque héros</span></button>
+      <button class="cat c2" data-cat="solo"><i>⚔️</i><b>AVENTURE</b><span>Mondes, vagues de monstres et boss · seul</span></button>
+      <button class="cat c3" data-cat="online"><i>🌐</i><b>EN LIGNE</b><span>Coopération à 4 ou Versus en équipes</span></button>
+      <button class="cat c4" id="bDaily"><i>📅</i><b>DÉFI DU JOUR</b><span id="catDaily">Le même défi pour tout le monde</span></button>
+      <button class="cat c5" id="bShop"><i>🛒</i><b>BOUTIQUE</b><span>Améliorations, tenues et héros</span></button>
+      <button class="cat c6" data-cat="prog"><i>🏆</i><b>PROGRÈS</b><span>Classement, succès et maîtrise</span></button>
+    </div>
+    <div id="modeP" class="hidden">
+      <div class="mhead"><button class="btn" id="bBack">◀ Retour</button><h2 class="px" id="mTitle"></h2><span></span></div>
+      <p class="mdesc" id="mDesc"></p>
+      <div id="pWorld"><p class="sec">1 · Choisis ton monde</p><div class="maps" id="maps"></div>
+        <div class="dfrow"><div class="tabs" id="diffs"></div><button class="btn" id="bInf">Mode Infini : non</button></div><p class="dfd" id="diffD"></p></div>
+      <div id="pOnline">
+        <div class="ocards">
+          <div class="ocard"><b class="px">CRÉER</b><span>Tu deviens l'hôte : tu choisis le monde, la difficulté et le mode (coop ou Versus) dans le salon.</span><button class="btn gold" id="bCreate">Créer une partie</button></div>
+          <div class="ocard"><b class="px">REJOINDRE</b><span>Entre le code à 4 lettres donné par ton ami.</span><div class="join"><input id="code" class="tx code" maxlength="4" autocomplete="off" placeholder="CODE" aria-label="Code de la partie"><button class="btn" id="bJoin">Rejoindre</button></div></div>
+        </div>
+        <div id="rooms" class="hidden"><p class="sec">Parties ouvertes</p><div id="roomList"></div></div>
+      </div>
+      <div id="pHero"><p class="sec" id="heroSec">2 · Choisis ton héros</p><div class="hgrid" id="heroes"></div><div class="hinfo" id="heroInfo"></div></div>
+      <div id="pSolo" class="modes"><button class="btn gold bigb" id="bSolo">▶ LANCER LA PARTIE</button></div>
+      <div id="pProg" class="hub hub3">
+        <button class="cat c6" id="bBoard"><i>🥇</i><b>CLASSEMENT</b><span>Les meilleurs joueurs par monde et par mode</span></button>
+        <button class="cat c4" id="bAch"><i>🎖️</i><b>SUCCÈS</b><span id="catAch">Objectifs à accomplir, récompensés en or</span></button>
+        <button class="cat c2" data-cat="mast"><i>⭐</i><b>MAÎTRISE</b><span>Le niveau de maîtrise de chaque héros</span></button>
+      </div>
+      <div id="pMast" class="mastl"></div>
     </div>
     <p class="err" id="err"></p>
-    <div id="rooms" class="hidden"><p class="wait">Parties ouvertes</p><div id="roomList"></div></div>
     <p class="ver px" id="ver"></p>
     <p class="help"><b>ZQSD / WASD / flèches</b> ou manette pour bouger · les armes tirent toutes seules · <b>Espace</b> esquive · <b>T</b> messages · <b>Échap</b> menu · <b>F</b> vitesse · <b>M</b> son<br>Sur téléphone : tiens-le à l'horizontale et glisse le doigt pour te déplacer. En ligne, approche-toi d'un allié à terre pour le relever.</p>
   </div>
@@ -1074,11 +1124,15 @@ $('bReroll').onclick=()=>{if(!curChoices)return;lvSeq=-1;if(mode==='solo'){game.
 function hideAll(){for(const id of['menu','namegate','storyS','friendsS','dailyS','achS','board','shop','options','lobby','levelup','pause','over'])$(id).classList.add('hidden');}
 function resetView(){cur=prev=me=null;nums=[];parts=[];fx=[];texts=[];shake=0;hurtFlash=0;myPos.init=false;lastInv='';hc={};lvSeq=-1;pickedSeq=-1;curChoices=null;pausedLocal=false;menuOpen=false;}
 function showErr(msg,where='err'){$(where).textContent=msg||'';}
-function buildMenu(){$('heroes').innerHTML=HEROES.map((h,i)=>{let b=null;try{b=JSON.parse(localStorage.getItem('valombre_best_'+h.id)||'null');}catch(e){}
+let heroView=null;
+function buildMenu(){const hv=heroView||heroSel;
+ $('heroes').innerHTML=HEROES.map(h=>{const lk=!heroOk(h.id);return`<button class="card ht${h.id===heroSel?' sel':''}${h.id===hv&&h.id!==heroSel?' view':''}${lk?' lock':''}" data-h="${h.id}" title="${esc(h.name)}"><img src="${skinUrl(h.id,META.skin)}" alt=""><span>${esc(h.name)}</span>${lk?'<i>🔒</i>':''}</button>`;}).join('');
+ const h=HEROES.find(x=>x.id===hv)||HEROES[0],lk=!heroOk(h.id);let b=null;try{b=JSON.parse(localStorage.getItem('valombre_best_'+h.id)||'null');}catch(e){}
  const st=Object.entries(h.stars).map(([k,v])=>`<div class="stat"><span>${k}</span><span class="pips">${[1,2,3,4,5].map(n=>`<i class="${n<=v?'on':''}"></i>`).join('')}</span></div>`).join('');
- const lk=!heroOk(h.id);return`<button class="card${h.id===heroSel?' sel':''}${lk?' lock':''}" data-h="${h.id}"><div class="portrait"><img src="${skinUrl(h.id,META.skin)}" alt="${esc(h.name)}"></div><h3>${esc(h.name)}</h3><div class="ttl" style="color:${h.color}">${esc(h.title)}</div><div class="role">${esc(h.role)}</div>${st}
- <div class="wpn"><img src="${ICONURL[h.weapon]}" alt="">${esc(WEAPONS[h.weapon].name)}</div><p class="pas">${esc(h.passive)}</p><div class="mst">${(()=>{const l=mastLv(h.id),x=mastXp(h.id),a=VC.MAST_XP[l-1],b2=VC.MAST_XP[l];return `Maîtrise ${l}${l>=10?' · MAÎTRE':''}<span class="mbar"><i style="width:${l>=10?100:Math.round((x-a)/(b2-a)*100)}%"></i></span>`;})()}</div><div class="best">${lk?`Boutique : ${h.unlock.price} or, ou gagne le ${esc(VC.WORLDS.find(w=>w.id===h.unlock.world).name)}`:b?`Record solo : ${b.score} pts`:'Pas encore de record solo'}</div></button>`;}).join('');}
-$('heroes').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;if(!heroOk(c.dataset.h)){showErr('Héros verrouillé : débloque-le dans la Boutique.');return;}heroSel=c.dataset.h;savePrefs();sfx('gem');buildMenu();});
+ const l=mastLv(h.id),x=mastXp(h.id),a=VC.MAST_XP[l-1],b2=VC.MAST_XP[l];
+ $('heroInfo').innerHTML=`<div class="hiL"><img src="${skinUrl(h.id,META.skin)}" alt=""><b style="color:${h.color}">${esc(h.title)}</b><span>${esc(h.role)}</span></div><div class="hiM">${st}<div class="mst">Maîtrise ${l}${l>=10?' · MAÎTRE':''}<span class="mbar"><i style="width:${l>=10?100:Math.round((x-a)/(b2-a)*100)}%"></i></span></div></div>
+  <div class="hiR"><div class="wpn"><img src="${ICONURL[h.weapon]}" alt="">${esc(WEAPONS[h.weapon].name)}</div><p class="pas">${esc(h.passive)}</p><div class="best">${lk?`🔒 Boutique : ${h.unlock.price} or, ou gagne le ${esc(VC.WORLDS.find(w=>w.id===h.unlock.world).name)}`:b?`Record solo : ${b.score} pts`:'Pas encore de record solo'}</div></div>`;}
+$('heroes').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;sfx('gem');if(!heroOk(c.dataset.h)){heroView=c.dataset.h;buildMenu();showErr('Héros verrouillé : débloque-le dans la Boutique.');return;}heroView=null;heroSel=c.dataset.h;savePrefs();showErr('');buildMenu();});
 function toMenu(){if(STORY_ON)storyQuit();lastNet=null;reco=null;$('reco').classList.add('hidden');if(ws&&ws.readyState===1)wsSend({t:'leave'});mode=null;state='menu';resetView();hideAll();$('hud').classList.add('hidden');$('menu').classList.remove('hidden');buildMenu();}
 let dailyRun=null;
 const XMAS_ON=VC.isXmas(new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}));let XMAS=XMAS_ON;
@@ -1515,7 +1569,21 @@ $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
  else if(b.id==='bShopClose'){$('shop').classList.add('hidden');$('menu').classList.remove('hidden');buildMenu();showWho();}});
 /* ---------- pseudo ---------- */
 const NAME_RE=/^[\p{L}\p{N} _-]{3,14}$/u;
-function showWho(){$('whoName').textContent=myName();$('bShop').textContent='Boutique · '+META.gold+' or';}
+function showWho(){$('whoName').textContent=myName();$('whoGold').textContent=META.gold;const n=ACH.filter(a=>META.ach[a[0]]).length;$('catAch').textContent=n+' / '+ACH.length+' succès débloqués';$('catDaily').textContent=META.daily.date===parisDay()?'Récompense du jour obtenue ✓ · rejoue pour ton score':'Récompense du jour disponible !';}
+const MODES={solo:{t:'AVENTURE',d:'Traverse les 3 zones d\'un monde et terrasse son boss final à la vague 25. Termine un monde pour débloquer le suivant.',show:['pWorld','pHero','pSolo'],hs:'2 · Choisis ton héros'},
+ online:{t:'EN LIGNE',d:'Joue avec tes amis : coopération jusqu\'à 4, ou Versus en deux équipes. Choisis ton héros puis crée ou rejoins une partie.',show:['pHero','pOnline'],hs:'Ton héros (tu pourras aussi le changer dans le salon)'},
+ prog:{t:'PROGRÈS',d:'Ta progression et celle des autres joueurs.',show:['pProg']},
+ mast:{t:'MAÎTRISE',d:'Chaque partie fait progresser la maîtrise du héros joué (niveaux 1 à 10, avec des bonus).',show:['pMast']}};
+let curMode=null;
+function openMode(m){const M=MODES[m];curMode=m;$('hub').classList.add('hidden');$('modeP').classList.remove('hidden');$('mTitle').textContent=M.t;$('mDesc').textContent=M.d;
+ for(const id of['pWorld','pHero','pSolo','pOnline','pProg','pMast'])$(id).classList.toggle('hidden',!M.show.includes(id));if(M.hs)$('heroSec').textContent=M.hs;
+ if(m==='online'){connect(()=>{wsSend({t:'claim',name:myNameV,token});listRooms();},true);}
+ if(m==='mast')$('pMast').innerHTML=HEROES.map(h=>{const l=mastLv(h.id),x=mastXp(h.id),a=VC.MAST_XP[l-1],b2=VC.MAST_XP[l],nx=VC.MAST_BONUS.find(b=>b[0]===l+1);return`<div class="mrow"><img src="${skinUrl(h.id,META.skin)}" alt=""><div><b>${esc(h.name)} · Maîtrise ${l}${l>=10?' · MAÎTRE':''}</b><span class="mbar"><i style="width:${l>=10?100:Math.round((x-a)/(b2-a)*100)}%"></i></span><span style="font-size:15px;color:var(--muted)">${l>=10?'Niveau maximum atteint':'Prochain : '+esc(nx?nx[1]:'')}</span></div></div>`;}).join('');
+ showErr('');window.scrollTo(0,0);$('menu').scrollTop=0;}
+function closeMode(){curMode=null;$('modeP').classList.add('hidden');$('hub').classList.remove('hidden');$('rooms').classList.add('hidden');showErr('');}
+$('hub').addEventListener('click',e=>{const b=e.target.closest('.cat[data-cat]');if(b)openMode(b.dataset.cat);});
+$('pProg').addEventListener('click',e=>{const b=e.target.closest('.cat[data-cat]');if(b)openMode(b.dataset.cat);});
+$('bBack').onclick=()=>{if(curMode==='mast'){openMode('prog');return;}closeMode();};
 function openNameGate(err){hideAll();$('namegate').classList.remove('hidden');$('ngName').value=myNameV;$('ngErr').textContent=err||'';$('bNgCancel').classList.toggle('hidden',!myNameV);if(state!=='menu'){state='menu';mode=null;$('hud').classList.add('hidden');}setTimeout(()=>$('ngName').focus(),50);}
 function nameOk(n){myNameV=n;savePrefs();showWho();$('namegate').classList.add('hidden');$('menu').classList.remove('hidden');$('ngErr').textContent='';}
 function submitName(){const n=$('ngName').value.replace(/\s+/g,' ').trim();if(!NAME_RE.test(n)){$('ngErr').textContent='3 à 14 caractères : lettres, chiffres, espace, - ou _.';return;}
@@ -1554,7 +1622,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.4',VDATE='9 déc. 2026',VNOTE='mode histoire : « Le Serment du Rempart » (Brakk)';
+const VERSION='3.5',VDATE='9 déc. 2026',VNOTE='nouveau menu par catégories';
 $('ver').textContent='VERSION '+VERSION+' · '+VDATE+' · '+VNOTE;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);
