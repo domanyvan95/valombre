@@ -4,10 +4,11 @@
 'use strict';
 
 // victoire = 10 vagues de plus ; la difficulté multiplie (Normal ×1, Difficile ×1,5, Cauchemar ×2)
-const rank = r => Math.round((r.wave + (r.win ? 10 : 0)) * (1 + .5 * (r.diff || 0))) * 1e6 + Math.min(999999, r.kills);
+// pts : progression qui remplace la vague (classement de saison : 35 points par monde + la vague atteinte)
+const rank = r => Math.round(((r.pts != null ? r.pts : r.wave) + (r.win ? 10 : 0)) * (1 + .5 * (r.diff || 0))) * 1e6 + Math.min(999999, r.kills);
 
 function memoryStore() {
-  const names = new Map(), best = new Map(), saves = new Map(), friends = new Map();
+  const names = new Map(), best = new Map(), saves = new Map(), friends = new Map(), claims = new Set();
   return {
     kind: 'mémoire',
     async init() { return { tokens: names, disp: new Map() }; },
@@ -22,6 +23,7 @@ function memoryStore() {
       const id = r.world + '|' + r.mode + '|' + r.k, old = best.get(id);
       if (!old || rank(r) > old.score) best.set(id, Object.assign({}, r, { score: rank(r), at: Date.now() }));
     },
+    async claim(k, season) { const id = k + '|' + season; if (claims.has(id)) return false; claims.add(id); return true; },
     async top(world, mode) {
       return [...best.values()].filter(r => r.world === world && r.mode === mode).sort((a, b) => b.score - a.score || a.time - b.time).slice(0, 10)
         .map(({ name, heroes, players, wave, kills, time, win, diff }) => ({ name, heroes, players, wave, kills, time, win, diff: diff || 0 }));
@@ -42,6 +44,7 @@ function pgStore(url) {
       await pool.query('ALTER TABLE vo_best ADD COLUMN IF NOT EXISTS diff INT NOT NULL DEFAULT 0');
       await pool.query('CREATE TABLE IF NOT EXISTS vo_saves (k TEXT PRIMARY KEY, data TEXT NOT NULL, updated TIMESTAMPTZ NOT NULL DEFAULT now())');
       await pool.query('CREATE TABLE IF NOT EXISTS vo_friends (k TEXT NOT NULL, f TEXT NOT NULL, PRIMARY KEY (k, f))');
+      await pool.query('CREATE TABLE IF NOT EXISTS vo_claims (k TEXT NOT NULL, season TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (k, season))');
       const tokens = new Map(), disp = new Map();
       for (const row of (await pool.query('SELECT k, token, name FROM vo_names')).rows) { tokens.set(row.k, row.token); disp.set(row.k, row.name); }
       return { tokens, disp };
@@ -63,6 +66,7 @@ function pgStore(url) {
         kills = EXCLUDED.kills, time = EXCLUDED.time, win = EXCLUDED.win, score = EXCLUDED.score, diff = EXCLUDED.diff, at = now() WHERE EXCLUDED.score > vo_best.score`,
       [r.world, r.mode, r.k, r.name, r.heroes, r.players, r.wave, r.kills, r.time, r.win, rank(r), r.diff || 0]);
     },
+    async claim(k, season) { const q = await pool.query('INSERT INTO vo_claims (k, season) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING k', [k, season]); return q.rows.length > 0; },
     async top(world, mode) {
       const q = await pool.query('SELECT name, heroes, players, wave, kills, time, win, diff FROM vo_best WHERE world = $1 AND mode = $2 ORDER BY score DESC, time ASC LIMIT 10', [world, mode]);
       return q.rows;

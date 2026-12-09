@@ -171,6 +171,14 @@ const ETYPES = {
   icesprite: { hp: 12, spd: 52, dmg: 4, xp: 2, r: 5, col: '#9af0ff', h: 9, fly: true },
   yeti: { hp: 210, spd: 24, dmg: 16, xp: 12, r: 9, col: '#e8f0ff', h: 17, kbRes: .25 },
   iceknight: { hp: 80, spd: 30, dmg: 11, xp: 6, r: 7, col: '#7aa8d8', h: 16, kbRes: .5 },
+  // Morne-Eau (Monde 4)
+  frog: { hp: 13, spd: 36, dmg: 4, xp: 1, r: 6, col: '#5a9a3a', h: 10 },
+  leech: { hp: 22, spd: 24, dmg: 5, xp: 2, r: 6, col: '#6a3a5a', h: 6 },
+  eel: { hp: 12, spd: 62, dmg: 4, xp: 2, r: 5, col: '#3ab89a', h: 7, fly: true },
+  drowned: { hp: 42, spd: 26, dmg: 8, xp: 3, r: 6, col: '#5a8a8a', h: 15 },
+  merfolk: { hp: 40, spd: 34, dmg: 9, xp: 4, r: 6, col: '#3a8aa0', h: 13 },
+  siren: { hp: 34, spd: 36, dmg: 8, xp: 4, r: 6, col: '#8ae0d0', h: 13, fly: true },
+  crab: { hp: 230, spd: 22, dmg: 17, xp: 13, r: 9, col: '#d0543a', h: 14, kbRes: .25 },
 };
 const BOSSES = [
   { id: 'b_orc', name: 'Gorvak, le Roi Orc', sub: 'Il fonce droit sur vous !', hp: 900, spd: 30, dmg: 18, r: 20, sc: 3, h: 15, col: '#6fa04a' },
@@ -182,12 +190,14 @@ const BOSSES = [
   { id: 'f_dragon', name: 'Draconis, le Dragon de Valombre', sub: 'Le gardien final du monde !', hp: 2400, spd: 34, dmg: 22, r: 26, sc: 3, h: 20, col: '#d23a2a', final: true },
   { id: 'f_lord', name: 'Morgrath, le Seigneur des Cendres', sub: 'Le maître des Terres de Cendrenoire !', hp: 2600, spd: 30, dmg: 24, r: 20, sc: 3, h: 22, col: '#ff6a20', final: true },
   { id: 'f_queen', name: 'Isveria, la Reine des Glaces', sub: 'La souveraine de Glacenoire !', hp: 2800, spd: 32, dmg: 24, r: 18, sc: 3, h: 22, col: '#9ae0ff', final: true },
+  { id: 'f_levi', name: 'Abyssor, le Léviathan', sub: 'La terreur des profondeurs de Morne-Eau !', hp: 3000, spd: 30, dmg: 26, r: 22, sc: 3, h: 18, col: '#2a9a9a', final: true },
 ];
 const NB_ROT = 5; // les 5 premiers boss tournent aux vagues 5, 10, 15, 20, 25
 for (const B of BOSSES) ETYPES[B.id] = { hp: B.hp, spd: B.spd, dmg: B.dmg, xp: 0, r: B.r, col: B.col, h: B.h, kbRes: .04 };
 // mode d'attaque : corps à corps (par défaut), mi-distance ou longue distance (projectiles)
 const ATK = { skel: ['mid', 'bone'], spider: ['mid', 'spit'], wraith: ['long', 'orb'], imp: ['long', 'fire'], magma: ['mid', 'fire'], warorc: ['mid', 'rock'],
-  frostskel: ['mid', 'snow'], icesprite: ['long', 'shard'], iceknight: ['mid', 'shard'] };
+  frostskel: ['mid', 'snow'], icesprite: ['long', 'shard'], iceknight: ['mid', 'shard'],
+  merfolk: ['mid', 'water'], siren: ['long', 'water'] };
 for (const k in ATK) { ETYPES[k].atk = ATK[k][0]; ETYPES[k].pj = ATK[k][1]; }
 const ETYPE_IDS = Object.keys(ETYPES);
 // t = temps passé dans la zone (s)
@@ -210,11 +220,18 @@ const MAPS = [
     mix: t => [['frostbat', 7], ['icesprite', t > 10 ? 7 : 2], ['frostskel', 6], ['icewolf', 4], ['yeti', t > 120 ? 3 : 1]] },
   { id: 'palais', name: 'Palais gelé', d: 'Dalles de glace, colonnes et trônes', minion: 'iceknight',
     mix: t => [['iceknight', 8], ['frostskel', 6], ['icesprite', 5], ['icewolf', 4], ['yeti', t > 60 ? 3 : 1]] },
+  { id: 'marais', name: 'Marais de Morne-Eau', d: 'Eaux noires, roseaux et saules', minion: 'frog',
+    mix: t => [['frog', t < 150 ? 10 : 3], ['leech', t > 20 ? 7 : 0], ['eel', t > 55 ? 6 : 0], ['drowned', t > 110 ? 7 : 0], ['merfolk', t > 200 ? 3 : 0], ['crab', t > 320 ? (t > 520 ? 4 : 2) : 0]] },
+  { id: 'engloutie', name: 'Cité engloutie', d: 'Dalles inondées, colonnes brisées et algues', minion: 'drowned',
+    mix: t => [['drowned', 8], ['merfolk', t > 10 ? 7 : 2], ['eel', 5], ['leech', 4], ['siren', t > 60 ? 4 : 1], ['crab', t > 120 ? 3 : 1]] },
+  { id: 'abysse', name: "Sanctuaire de l'Abysse", d: 'Roche noire et coraux qui brillent', minion: 'siren',
+    mix: t => [['siren', 6], ['merfolk', 7], ['drowned', 5], ['eel', 5], ['crab', t > 60 ? 3 : 1]] },
 ];
 const WORLDS = [
   { id: 'w1', name: 'Monde 1 — Valombre', short: 'Valombre', zones: [0, 1, 2], final: 'f_dragon' },
   { id: 'w2', name: 'Monde 2 — Cendrenoire', short: 'Cendrenoire', zones: [3, 4, 5], final: 'f_lord' },
   { id: 'w3', name: 'Monde 3 — Glacenoire', short: 'Glacenoire', zones: [6, 7, 8], final: 'f_queen' },
+  { id: 'w4', name: 'Monde 4 — Morne-Eau', short: 'Morne-Eau', zones: [9, 10, 11], final: 'f_levi' },
 ];
 const DIFFS = [{ id: 0, name: 'Normal', hp: 1, dmg: 1, gold: 1, spawn: 1, d: 'Le jeu de base' }, { id: 1, name: 'Difficile', hp: 1.4, dmg: 1.2, gold: 1.5, spawn: 1.15, d: 'Monstres plus solides · or ×1,5' }, { id: 2, name: 'Cauchemar', hp: 2, dmg: 1.5, gold: 2.2, spawn: 1.3, d: 'Pour les plus fous · or ×2,2' }];
 const WAVES_PER_ZONE = 10, LAST_WAVE = 25;
@@ -230,20 +247,21 @@ function dailyOf(date) { let h = 2166136261; for (const ch of 'valombre' + date)
   const wd = new Date(date + 'T12:00:00Z').getUTCDay();
   return { date, world: WORLDS[pick(WORLDS.length, 1)].id, hero: HERO_IDS[pick(HERO_IDS.length, 2)], diff: wd === 0 ? 2 : wd === 6 ? 1 : pick(2, 3), mod: MODS[pick(MODS.length, 4)].id }; }
 const worldOf = id => { const i = WORLDS.findIndex(w => w.id === id); if (i >= 0) return i; if (id === 'cendre') return 1; return 0; };
-const EPROJ_IDS = ['orb', 'fire', 'rock', 'shard', 'bone', 'spit', 'snow'];
+const EPROJ_IDS = ['orb', 'fire', 'rock', 'shard', 'bone', 'spit', 'snow', 'water'];
 const PROJ_IDS = ['dagger', 'arrow', 'bolt', 'fire', 'axe', 'ice', 'bomb', 'boomer'];
 for (const id in WEAPONS) { const W = WEAPONS[id]; if (W.base && PIMG[W.base]) { W.vp = id; W.vspr = W.spr || PIMG[W.base]; PROJ_IDS.push(id); } }
 const PICK_IDS = ['chest', 'food', 'magnet', 'heart', 'scroll', 'gold', 'gift', 'qitem'];
 // Événement de Noël : du 1er décembre au 6 janvier (date AAAA-MM-JJ)
 const isXmas = d => { const m = +d.slice(5, 7), j = +d.slice(8, 10); return m === 12 || (m === 1 && j <= 6); };
-const MININAME = { skel: 'Ossyrion, le Squelette chef', spider: 'Tisseuse, la Mère des araignées', zombie: 'Gargouillard, le Zombie géant', wraith: 'Hurlevent, le Spectre ancien', magma: 'Brasier, le Cœur de magma', knight: 'Sire Noirval, le Chevalier noir', icewolf: 'Crocs-Blancs, le Loup alpha', frostbat: 'Givrelle, la Reine des chauves-souris', iceknight: 'Sire Glacior, le Chevalier de glace' };
-const TRAP_IDS = ['spikes', 'web', 'grave', 'lava', 'fire', 'ice', 'icicle', 'frostvent'];
-const TRAP_OF = { plaine: 'spikes', foret: 'web', crypte: 'grave', cendre: 'lava', forge: 'lava', citadelle: 'fire', toundra: 'ice', caverne: 'icicle', palais: 'frostvent' };
-const TRAP_INFO = { spikes: 'Pièges à pointes', web: 'Toiles qui ralentissent', grave: 'Tombes qui relâchent des morts', lava: 'Lave brûlante', fire: 'Braseros qui explosent', ice: 'Glace qui fait glisser', icicle: 'Stalactites qui tombent', frostvent: 'Souffles glacés' };
+const MININAME = { skel: 'Ossyrion, le Squelette chef', spider: 'Tisseuse, la Mère des araignées', zombie: 'Gargouillard, le Zombie géant', wraith: 'Hurlevent, le Spectre ancien', magma: 'Brasier, le Cœur de magma', knight: 'Sire Noirval, le Chevalier noir', icewolf: 'Crocs-Blancs, le Loup alpha', frostbat: 'Givrelle, la Reine des chauves-souris', iceknight: 'Sire Glacior, le Chevalier de glace', frog: 'Gros-Ventre, le Crapaud roi', drowned: 'Le Capitaine noyé', siren: 'Ondine, la Sirène noire', merfolk: 'Trident, le Chef des hommes-poissons', crab: 'Carapace, le Crabe titan' };
+const TRAP_IDS = ['spikes', 'web', 'grave', 'lava', 'fire', 'ice', 'icicle', 'frostvent', 'bog'];
+const TRAP_OF = { plaine: 'spikes', foret: 'web', crypte: 'grave', cendre: 'lava', forge: 'lava', citadelle: 'fire', toundra: 'ice', caverne: 'icicle', palais: 'frostvent', marais: 'bog', engloutie: 'bog' };
+const TRAP_INFO = { spikes: 'Pièges à pointes', web: 'Toiles qui ralentissent', grave: 'Tombes qui relâchent des morts', lava: 'Lave brûlante', fire: 'Braseros qui explosent', ice: 'Glace qui fait glisser', icicle: 'Stalactites qui tombent', frostvent: 'Souffles glacés', bog: 'Vase qui ralentit' };
 const EVENT_IDS = ['altar', 'merchant', 'cursed'];
 // effet des pièges sur le déplacement (partagé avec la prédiction du client) ; traps = [{k,x,y,r,on}]
 function trapState(traps, x, y) { let sm = 1, ice = false; for (const tr of traps) {
   if (tr.k === 'web' && Math.hypot(x - tr.x, y - tr.y) < tr.r) sm = Math.min(sm, .5);
+  else if (tr.k === 'bog' && Math.hypot(x - tr.x, (y - tr.y) * 1.3) < tr.r) sm = Math.min(sm, .55);
   else if (tr.k === 'frostvent' && tr.on && Math.hypot(x - tr.x, (y - tr.y) * 1.2) < tr.r) sm = Math.min(sm, .45);
   else if (tr.k === 'ice' && Math.hypot(x - tr.x, (y - tr.y) * 1.3) < tr.r) ice = true; } return { sm, ice }; }
 const BLESS = [{ id: 'fury', name: 'Fureur', d: '+40 % de dégâts' }, { id: 'haste', name: 'Célérité', d: '+25 % de vitesse' }, { id: 'focus', name: 'Concentration', d: '-25 % de recharge des armes' }, { id: 'life', name: 'Vitalité', d: 'PV au max + forte régénération' }];
@@ -292,7 +310,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
   function removePlayer(id) { G.players = G.players.filter(p => p.id !== id); }
   function dash(id) { const p = find(id); if (!p || p.down || p.afk || p.dashCd > 0 || (p.choices && !G.solo)) return;
     let dx = p.mx, dy = p.my, l = Math.hypot(dx, dy); if (l < .1) { dx = p.dir.x; dy = p.dir.y; l = Math.hypot(dx, dy) || 1; }
-    p.ddx = dx / l; p.ddy = dy / l; p.dashT = .2; p.dashCd = p.dashMax || 2.2; p.inv = Math.max(p.inv, .3);
+    p.ddx = dx / l; p.ddy = dy / l; p.dashT = .2; p.dashCd = p.dashMax || 2.2; p.nDash = (p.nDash | 0) + 1; p.inv = Math.max(p.inv, .3);
     EV({ k: 'puff', x: R(p.x), y: R(p.y + 4), c: '#d8d0e8', n: 6 }); SFX('dodge', p.id); }
   function setAfk(id, v) { const p = find(id); if (p) { p.afk = !!v; if (v) { p.mx = 0; p.my = 0; } } }
   function emote(id, i) { const p = find(id); if (p && i >= 0 && i < 10) EV({ k: 'emote', p: id, i: i | 0 }); }
@@ -301,7 +319,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
   // XP commune à toute l'équipe : un seul niveau, chaque montée de niveau donne un choix à chaque joueur
   function teamXP(v) { const xb = G.players.length ? 1 + .05 * G.players.reduce((a, q) => a + (q.meta.xp || 0) + ((q.meta.mast || 1) >= 8 ? 1 : 0), 0) / G.players.length : 1; G.xp += v * xb * xpMul(G.lvl); while (G.xp >= G.xpNext) { G.xp -= G.xpNext; G.lvl++; G.xpNext = xpFor(G.lvl); for (const q of G.players) { q.lvl = G.lvl; q.pending++; } } }
   function skill(id) { const p = find(id); if (!p || p.down || p.afk || p.skCd > 0 || (p.choices && !G.solo)) return; const S = SKILLS[p.hero]; if (!S) return;
-    p.skCd = S.cd; curW = 'skill'; WX = null; const lv = 1 + p.lvl / 25; EV({ k: 'text', x: R(p.x), y: R(p.y - 22), s: S.name.toUpperCase(), c: '#ffe08a' });
+    p.skCd = S.cd; p.nSkill = (p.nSkill | 0) + 1; curW = 'skill'; WX = null; const lv = 1 + p.lvl / 25; EV({ k: 'text', x: R(p.x), y: R(p.y - 22), s: S.name.toUpperCase(), c: '#ffe08a' });
     if (p.hero === 'brakk') { let dx = p.dir.x, dy = p.dir.y; const l = Math.hypot(dx, dy) || 1; p.ddx = dx / l; p.ddy = dy / l; p.dashT = .38; p.inv = Math.max(p.inv, .8);
       for (let k = 0; k <= 4; k++) { const x = p.x + p.ddx * 24 * k, y = p.y + p.ddy * 24 * k; aoe(x, y, 26, 45 * lv, 240, p); } EV({ k: 'fx', f: 'ring', x: R(p.x + p.ddx * 50), y: R(p.y + p.ddy * 50), R: 60, l: .3, c: '#a8c8f0' }); EV({ k: 'shake', v: 5 }); SFX('boom'); }
     else if (p.hero === 'kaia') { p.critBuff = Math.max(p.critBuff, 5); p.inv = Math.max(p.inv, 2); EV({ k: 'puff', x: R(p.x), y: R(p.y), c: '#a070ff', n: 16 }); SFX('dash', p.id); }
@@ -388,7 +406,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
   function genTraps() { G.traps = []; const ty = TRAP_OF[MAP.id]; if (!ty) return; const n = ty === 'grave' ? 4 : ty === 'fire' || ty === 'icicle' || ty === 'frostvent' ? 5 : 6; let tries = 0;
     while (G.traps.length < n && tries++ < 400) { const x = rnd(IN.x0 + 40, IN.x1 - 40), y = rnd(IN.y0 + 34, IN.y1 - 34);
       if (Math.hypot(x - 240, y - 158) < 72 || G.traps.some(t => Math.hypot(t.x - x, t.y - y) < 62) || GATES.some(g => Math.hypot(g.x - x, g.y - y) < 54)) continue;
-      G.traps.push({ k: ty, x: R(x), y: R(y), r: ty === 'lava' ? 15 : ty === 'web' ? 18 : ty === 'ice' ? 22 : ty === 'frostvent' ? 18 : 10, t: rnd(1, 5), on: 0 }); } }
+      G.traps.push({ k: ty, x: R(x), y: R(y), r: ty === 'lava' ? 15 : ty === 'web' ? 18 : ty === 'bog' ? 22 : ty === 'ice' ? 22 : ty === 'frostvent' ? 18 : 10, t: rnd(1, 5), on: 0 }); } }
   function trapsUpdate(dt) { if (G.transT > 0) return;
     for (const tr of G.traps) { tr.t -= dt;
       if (tr.k === 'spikes') { if (tr.t <= 0) { tr.on = tr.on ? 0 : 1; tr.t = tr.on ? 1 : 3; if (tr.on) SFX('hit'); } if (tr.on) for (const p of G.players) if (!p.down && Math.hypot(p.x - tr.x, p.y - tr.y) < tr.r + 4) hurtPlayer(p, 8 + G.wave * .3); }
@@ -448,8 +466,8 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
         if (e.tele > 0) { e.tele -= dt; sp *= .4; if (e.tele <= 0) { const k = 3 + 2 * n, base = Math.atan2(dy, dx); for (let i = 0; i < k; i++) eShoot(e.x, e.y, base + (i - (k - 1) / 2) * .2, 125, e.dmg * .8, 'fire', 4); SFX('boom'); } }
         else if (e.ct <= 0) { e.ct = 2.4; e.tele = .35; }
         break; }
-      case 'f_dragon': case 'f_lord': case 'f_queen': { const pj = e.type === 'f_queen' ? 'shard' : 'fire';
-        const rage = e.hp < e.maxHp * .5, cd = rage ? 2.2 : 3.2, seq = e.type === 'f_dragon' ? ['breath', 'dash', 'meteors', 'breath', 'summon'] : e.type === 'f_queen' ? ['ring', 'meteors', 'dash', 'breath', 'summon'] : ['ring', 'dash', 'meteors', 'summon', 'ring'];
+      case 'f_dragon': case 'f_lord': case 'f_queen': case 'f_levi': { const pj = e.type === 'f_queen' ? 'shard' : e.type === 'f_levi' ? 'water' : 'fire';
+        const rage = e.hp < e.maxHp * .5, cd = rage ? 2.2 : 3.2, seq = e.type === 'f_dragon' ? ['breath', 'dash', 'meteors', 'breath', 'summon'] : e.type === 'f_levi' ? ['ring', 'summon', 'breath', 'meteors', 'dash'] : e.type === 'f_queen' ? ['ring', 'meteors', 'dash', 'breath', 'summon'] : ['ring', 'dash', 'meteors', 'summon', 'ring'];
         if (d < 60 && !e.charge) sp *= .3;
         if (e.burst > 0) { e.t2 -= dt; sp = 0; if (e.t2 <= 0) { e.burst--; e.t2 = .22; const k = rage ? 11 : 9, base = Math.atan2(dy, dx); for (let i = 0; i < k; i++) eShoot(e.x, e.y, base + (i - (k - 1) / 2) * .11, 140, e.dmg * .7, pj, 4); SFX('boom'); } }
         else if (e.charge > 0) { e.charge -= dt; vx = e.cdx; vy = e.cdy; sp = 195; }
@@ -639,7 +657,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
         if (mid) { if (d < keep) sp *= .15; } else { if (d < keep - 20) { vx = -vx; vy = -vy; sp *= .8; } else if (d < keep + 30) { const px = -dy / d, py = dx / d, sd = Math.sin(e.ph) > 0 ? 1 : -1; vx = px * sd; vy = py * sd; sp *= .45; } }
         e.sht -= dt; if (e.tele > 0) { e.tele -= dt; sp *= .2; if (e.tele <= 0 && d < reach + 30 && G.eprojs.length < 140) { const a = Math.atan2(dy, dx); eShoot(e.x, e.y - 3, a, mid ? 88 : 108, e.dmg * (mid ? .6 : .7), e.pj, 3); if (e.elite) { eShoot(e.x, e.y - 3, a + .25, mid ? 88 : 108, e.dmg * .6, e.pj, 3); eShoot(e.x, e.y - 3, a - .25, mid ? 88 : 108, e.dmg * .6, e.pj, 3); } } }
         else if (e.sht <= 0 && d < reach) { e.sht = (mid ? 3 : 3.8) * rnd(.85, 1.2); e.tele = .4; } }
-      if (e.type === 'bat' || e.type === 'imp' || e.type === 'wraith' || e.type === 'frostbat' || e.type === 'icesprite') { const w = Math.sin(G.t * 6 + e.ph) * .6; const ox = -vy * w, oy = vx * w; vx += ox; vy += oy; }
+      if (e.type === 'bat' || e.type === 'imp' || e.type === 'wraith' || e.type === 'eel' || e.type === 'frostbat' || e.type === 'icesprite') { const w = Math.sin(G.t * 6 + e.ph) * .6; const ox = -vy * w, oy = vx * w; vx += ox; vy += oy; }
       e.x = clamp(e.x + (vx * sp + e.kbx) * dt, IN.x0 + e.r, IN.x1 - e.r); e.y = clamp(e.y + (vy * sp + e.kby) * dt, IN.y0 + e.r * .5, IN.y1 - e.r * .5);
       const dec = Math.min(1, 9 * dt); e.kbx -= e.kbx * dec; e.kby -= e.kby * dec; if (Math.abs(dx) > 1) e.face = dx < 0 ? -1 : 1;
       for (const p of G.players) if (!p.down && !p.afk && Math.abs(p.x - e.x) < e.r + 7 && Math.abs(p.y - e.y) < e.r + 7 && Math.hypot(p.x - e.x, p.y - e.y) < e.r + 6) hurtPlayer(p, e.dmg); }
@@ -721,7 +739,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
       if (sd === 0) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y0 + 14; } else if (sd === 1) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y1 - 14; } else if (sd === 2) { x = IN.x0 + 14; y = rnd(IN.y0 + 14, IN.y1 - 14); } else { x = IN.x1 - 14; y = rnd(IN.y0 + 14, IN.y1 - 14); }
       if (G.players.some(p => Math.hypot(x - p.x, y - p.y) < 70)) continue; G.portals.push({ x, y, type: t, t: 1.2, m: 1.2, elite: made % 6 === 0, sent: true }); made++; }
     EV({ k: 'banner', a: 'RENFORTS ENNEMIS !', b: "L'équipe adverse vous envoie " + made + ' monstres' }); EV({ k: 'shake', v: 4 }); SFX('boss'); }
-  function report(p) { return { dmg: Math.round(p.dmg), taken: Math.round(p.taken), healed: Math.round(p.healed), revs: p.revs, by: Object.entries(p.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, Math.round(v)]) }; }
+  function report(p) { return { dmg: Math.round(p.dmg), taken: Math.round(p.taken), healed: Math.round(p.healed), revs: p.revs, sk: p.nSkill | 0, dsh: p.nDash | 0, ev: Object.keys(p.weapons).filter(k => p.weapons[k].evo), by: Object.entries(p.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, Math.round(v)]) }; }
   function meState(id) { const p = find(id); if (!p) return null;
     return { id, rg: Math.round(p.range * (p.hero === 'orin' ? 1 + .015 * p.lvl : 1)), rr: p.choices ? p.rrN : 0, rc: p.choices ? rerollCost(p) : 0, gd: Math.floor(G.gold), dc: Math.max(0, Math.round(p.dashCd / (p.dashMax || 2.2) * 100)), sc: Math.max(0, Math.round(p.skCd / (SKILLS[p.hero] ? SKILLS[p.hero].cd : 10) * 100)), sct: Math.max(0, Math.ceil(p.skCd)), rage: p.rage > 0 ? 1 : 0, rel: p.relics, lvl: G.lvl,  xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed,  kills: p.kills,
       w: Object.entries(p.weapons).map(([k, w]) => [k, w.lvl, w.evo ? 1 : 0]), ps: Object.entries(p.passives), ch: p.choices, cs: p.cs || 0, ct: p.choices ? Math.ceil(p.chooseT) : 0 }; }

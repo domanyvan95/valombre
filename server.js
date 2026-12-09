@@ -10,7 +10,7 @@ let store = makeStore();
 
 const PORT = process.env.PORT || 3000;
 const PUB = __dirname;
-const PUBLIC_FILES = new Set(['/index.html', '/core.js', '/story.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable.png']);
+const PUBLIC_FILES = new Set(['/index.html', '/core.js', '/story.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable.png', '/sw.js']);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const SPEEDS = [1, 1.5, 2, 3];
 const MAX_PLAYERS = 4;
@@ -23,6 +23,7 @@ const server = http.createServer((req, res) => {
   if (u === '/api/score' && req.method === 'POST') { apiScore(req, res); return; }
   if (u === '/api/save' && req.method === 'POST') { apiSave(req, res); return; }
   if (u === '/api/load' && req.method === 'POST') { apiLoad(req, res); return; }
+  if (u === '/api/season' && req.method === 'POST') { apiSeason(req, res); return; }
   if (u === '/') u = '/index.html';
   if (!PUBLIC_FILES.has(u)) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Introuvable'); return; }
   const file = path.normalize(path.join(PUB, u));
@@ -71,11 +72,23 @@ function apiSave(req, res) { readJson(req, 40000, m => { const k = authOf(m); if
   store.saveData(k, data).then(() => json(res, 200, { ok: 1 }), e => { console.error('save', e.message); json(res, 500, { err: 'Sauvegarde impossible' }); }); }); }
 function apiLoad(req, res) { readJson(req, 2000, m => { const k = authOf(m); if (!k) { json(res, 403, { err: 'Pseudo ou code de sauvegarde incorrect' }); return; }
   store.loadData(k).then(d => json(res, 200, { data: d, name: DISP.get(k) || m.name }), e => { console.error('load', e.message); json(res, 500, { err: 'Chargement impossible' }); }); }); }
+/* ---------- saisons : un classement par héros et par mois (heure de Paris) ---------- */
+function seasonKey(off) { const p = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 7).split('-').map(Number); let y = p[0], mo = p[1] - off; while (mo < 1) { mo += 12; y--; } return y + '-' + String(mo).padStart(2, '0'); }
+const SEASON_GOLD = [3000, 2000, 1000];
+function apiSeason(req, res) { readJson(req, 2000, async m => { const k = authOf(m); if (!k) { json(res, 403, { err: 'Pseudo ou code incorrect' }); return; }
+  const season = seasonKey(1);
+  try { const places = []; for (const h of Core.HERO_IDS) { const L = await store.top('s' + season, 'h:' + h); const i = L.slice(0, 3).findIndex(r => nameKey(r.name) === k); if (i >= 0) places.push({ hero: h, pos: i + 1, gold: SEASON_GOLD[i] }); }
+    const gold = places.reduce((a, p) => a + p.gold, 0); if (!gold) { json(res, 200, { season, gold: 0 }); return; }
+    if (!(await store.claim(k, season))) { json(res, 200, { season, gold: 0, already: 1 }); return; }
+    json(res, 200, { season, gold, places }); }
+  catch (e) { console.error('season', e.message); json(res, 500, { err: 'Saison indisponible' }); } }); }
 /* ---------- classement ---------- */
 const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(JSON.stringify(o)); };
 const topCache = new Map();
 async function apiTop(req, res) {
   const q = new URLSearchParams((req.url || '').split('?')[1] || ''), qw = q.get('world') || '';
+  const qs = q.get('season') || '', qh = q.get('hero') || '';
+  if (/^\d{4}-\d\d$/.test(qs) && Core.HERO_IDS.includes(qh)) { try { json(res, 200, { season: qs, hero: qh, store: store.kind, cur: seasonKey(0), list: await store.top('s' + qs, 'h:' + qh) }); } catch (e) { json(res, 500, { err: 'Classement indisponible' }); } return; }
   if (/^d\d{4}-\d\d-\d\d$/.test(qw)) { try { json(res, 200, { world: qw, store: store.kind, daily: await store.top(qw, 'daily') }); } catch (e) { json(res, 500, { err: 'Classement indisponible' }); } return; }
   const world = Core.WORLDS.some(w => w.id === qw) ? qw : 'w1';
   const c = topCache.get(world); if (c && Date.now() - c.at < 10000) { json(res, 200, c.data); return; }
@@ -99,6 +112,7 @@ function apiScore(req, res) {
     const daily = typeof m.daily === 'string' && (m.daily === parisDay(0) || m.daily === parisDay(1)) ? m.daily : null;
     const world = Core.WORLDS.some(w => w.id === m.world) ? m.world : null, wave = m.wave | 0, kills = m.kills | 0, time = m.time | 0, inf = !!m.inf, win = !!m.win && !inf, diff = cleanDiff(m.diff);
     if (!world || !Core.HERO_IDS.includes(m.hero) || wave < 1 || wave > (inf ? 999 : Core.LAST_WAVE) || time < (wave - 1) * 44 - 5 || time > 200000 || kills < 0 || kills > time * 40 + 100 || (win && wave !== Core.LAST_WAVE)) { json(res, 400, { err: 'Partie invalide' }); return; }
+    if (!daily && !inf) recordScore({ world: 's' + seasonKey(0), diff, mode: 'h:' + m.hero, k, name, heroes: m.hero + '|' + world, players: 1, wave, kills, time, win, pts: Core.WORLDS.findIndex(w => w.id === world) * 35 + wave });
     recordScore({ world: daily ? 'd' + daily : world, diff, mode: daily ? 'daily' : inf ? 'inf' : 'solo', k, name, heroes: m.hero, players: 1, wave, kills, time, win }).then(() => json(res, 200, { ok: 1 }));
   });
 }
