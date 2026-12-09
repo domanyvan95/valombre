@@ -5,7 +5,8 @@ const TAU = Math.PI * 2;
 const rnd = (a, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const R = Math.round;
-const AW = 480, AH = 272, IN = { x0: 16, x1: 464, y0: 32, y1: 256 }, IN0 = Object.assign({}, IN);
+// Arène du mode aventure : 1,5× plus grande que l'écran (720×408), la caméra suit le joueur
+const AW = 480, AH = 272, ARW = 720, ARH = 408, CX = 360, CY = 212, IN = { x0: 16, x1: 704, y0: 32, y1: 392 }, IN0 = Object.assign({}, IN);
 
 const HEROES = [
   { id: 'brakk', name: 'Brakk', title: 'Le Rempart', role: 'Tank · corps à corps', color: '#ff7a62', hp: 150, speed: 54, dmg: 1, armor: 2, weapon: 'shield', range: 85, stars: { PV: 5, Vitesse: 2, 'Dégâts': 3, 'Portée': 1 },
@@ -115,6 +116,19 @@ const SKILLS = {
   malric: { name: 'Armée des morts', d: 'Relève 5 squelettes serviteurs d’un coup.', cd: 20 },
   hrolf: { name: 'Fureur berserk', d: '7 s de rage : +50 % de dégâts, +30 % de vitesse et vol de vie.', cd: 18 },
 };
+// Compagnons : achetés en boutique, un seul à la fois. Chacun a 4 bonus, un par monde ; le bonus d'un monde monte
+// de niveau (0 à 10) avec les monstres tués dans ce monde quand le compagnon est équipé (seuils PET_XP).
+const PET_XP = [0, 100, 250, 500, 900, 1500, 2300, 3300, 4600, 6200, 8000];
+const PETS = [
+  { id: 'pup', name: 'Louveteau', price: 6000, melee: true, d: 'Un jeune loup fidèle qui mord les ennemis proches.', b: [['dmg', 2], ['spd', 1], ['hp', 3], ['crit', .5]] },
+  { id: 'owl', name: 'Chouette', price: 7500, pj: 'arrow', d: 'Elle repère le butin de loin et lance des plumes.', b: [['xp', 2], ['magnet', 5], ['range', 1.5], ['cd', 1]] },
+  { id: 'cat', name: 'Chat noir', price: 9000, melee: true, d: 'Il porte chance… à son maître seulement.', b: [['gold', 3], ['crit', .6], ['regen', .05], ['spd', 1]] },
+  { id: 'turtle', name: 'Tortue', price: 9000, pj: 'ice', d: 'Lente mais solide, elle te protège et crache des bulles.', b: [['hp', 4], ['armor', .2], ['regen', .06], ['hp', 4]] },
+  { id: 'fox', name: 'Renard de feu', price: 12000, pj: 'fire', d: 'Rapide et malin, il crache de petites flammes.', b: [['spd', 1.2], ['dmg', 2], ['cd', 1], ['gold', 3]] },
+  { id: 'drake', name: 'Dragonnet', price: 15000, pj: 'fire', d: 'Un bébé dragon qui crache des boules de feu.', b: [['dmg', 2.5], ['area', 2], ['crit', .6], ['dmg', 2.5]] },
+];
+const PET_STAT = { dmg: '% de dégâts', spd: '% de vitesse', hp: ' PV max', crit: '% de critique', xp: "% d'expérience", magnet: '% de ramassage', range: '% de portée', cd: '% de recharge en moins', gold: "% d'or", regen: ' PV par seconde', armor: " d'armure", area: '% de zone' };
+const petLevel = k => { let l = 0; while (l < 10 && (k | 0) >= PET_XP[l + 1]) l++; return l; };
 const SHOP = {
   hp: { hero: 1, name: 'Vitalité', d: '+10 PV max', max: 5, cost: [750, 1500, 2700, 4200, 6000] },
   dmg: { hero: 1, name: 'Puissance', d: '+5 % de dégâts', max: 5, cost: [900, 1800, 3000, 4500, 6750] },
@@ -128,7 +142,7 @@ const SHOP = {
   reroll: { name: 'Marchandage', d: '−15 % sur le prix des relances payantes', max: 3, cost: [1800, 3600, 6000] },
   revive: { name: 'Seconde chance', d: 'Te relever seul une fois par partie', max: 1, cost: [9000] },
 };
-function cleanMeta(m) { const o = {}; for (const k in SHOP) { const v = Math.floor(+(m && m[k]) || 0); o[k] = Math.max(0, Math.min(SHOP[k].max, v)); } o.mast = Math.max(1, Math.min(10, Math.floor(+(m && m.mast) || 1))); return o; }
+function cleanMeta(m) { const o = {}; for (const k in SHOP) { const v = Math.floor(+(m && m[k]) || 0); o[k] = Math.max(0, Math.min(SHOP[k].max, v)); } o.mast = Math.max(1, Math.min(10, Math.floor(+(m && m.mast) || 1))); o.pet = m && m.pet && PETS.some(x => x.id === m.pet.id) ? { id: m.pet.id, lv: [0, 1, 2, 3].map(i => Math.max(0, Math.min(10, Math.floor(+(m.pet.lv || [])[i] || 0)))) } : null; return o; }
 // Maîtrise des héros : XP cumulée par héros -> niveau 1 à 10, avec bonus
 const MAST_XP = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200];
 const mastLevel = xp => { let l = 1; for (let i = 1; i < MAST_XP.length; i++) if (xp >= MAST_XP[i]) l = i + 1; return l; };
@@ -265,8 +279,8 @@ function trapState(traps, x, y) { let sm = 1, ice = false; for (const tr of trap
   else if (tr.k === 'frostvent' && tr.on && Math.hypot(x - tr.x, (y - tr.y) * 1.2) < tr.r) sm = Math.min(sm, .45);
   else if (tr.k === 'ice' && Math.hypot(x - tr.x, (y - tr.y) * 1.3) < tr.r) ice = true; } return { sm, ice }; }
 const BLESS = [{ id: 'fury', name: 'Fureur', d: '+40 % de dégâts' }, { id: 'haste', name: 'Célérité', d: '+25 % de vitesse' }, { id: 'focus', name: 'Concentration', d: '-25 % de recharge des armes' }, { id: 'life', name: 'Vitalité', d: 'PV au max + forte régénération' }];
-const GATES = [{ x: 240, y: IN.y0 + 4, s: 't' }, { x: 240, y: IN.y1 - 6, s: 'b' }, { x: IN.x0 + 6, y: 144, s: 'l' }, { x: IN.x1 - 6, y: 144, s: 'r' }];
-const SPAWN = [[240, 150], [214, 150], [266, 150], [240, 178]];
+const GATES = [{ x: CX, y: IN.y0 + 4, s: 't' }, { x: CX, y: IN.y1 - 6, s: 'b' }, { x: IN.x0 + 6, y: CY, s: 'l' }, { x: IN.x1 - 6, y: CY, s: 'r' }];
+const SPAWN = [[CX, CY + 6], [CX - 26, CY + 6], [CX + 26, CY + 6], [CX, CY + 34]];
 const xpFor = l => Math.floor(3 + l * 3 + Math.pow(l, 1.5) * .5);
 const xpMul = lvl => 1 / (1 + .08 * (lvl - 1));
 
@@ -295,6 +309,11 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
     const M = p.meta || {}, ML = M.mast || 1; if (ML >= 2) p.dmgMul *= 1.03; if (ML >= 3) p.maxHp += 10; if (ML >= 4) p.speed *= 1.03; if (ML >= 5) p.range *= 1.05; if (ML >= 6) p.dmgMul *= 1.03; if (ML >= 7) p.maxHp += 10; if (ML >= 9) p.dmgMul *= 1.04;
     p.maxHp += 10 * (M.hp || 0); p.dmgMul *= 1 + .05 * (M.dmg || 0); p.speed *= 1 + .03 * (M.spd || 0); p.regen += .15 * (M.regen || 0);
     p.magnet *= 1 + .15 * (M.magnet || 0); p.critBase += .02 * (M.crit || 0); p.armor += M.armor || 0;
+    const PT = M.pet && PETS.find(x => x.id === M.pet.id); p.petXp = 0; p.petGold = 0;
+    if (PT) PT.b.forEach(([k, v], i) => { const x = v * ((M.pet.lv || [])[i] || 0); if (!x) return;
+      if (k === 'dmg') p.dmgMul *= 1 + x / 100; else if (k === 'spd') p.speed *= 1 + x / 100; else if (k === 'hp') p.maxHp += x; else if (k === 'crit') p.critBase += x / 100;
+      else if (k === 'xp') p.petXp += x; else if (k === 'magnet') p.magnet *= 1 + x / 100; else if (k === 'range') p.range *= 1 + x / 100; else if (k === 'cd') p.cdMul *= 1 - x / 100;
+      else if (k === 'gold') p.petGold += x; else if (k === 'regen') p.regen += x; else if (k === 'armor') p.armor += x; else if (k === 'area') p.area *= 1 + x / 100; });
     const RL = p.relics || []; if (RL.includes('dragon')) p.maxHp += 30; if (RL.includes('skull')) { p.maxHp = Math.round(p.maxHp * .85); p.dmgMul *= 1.25; }
     if (RL.includes('rune')) p.magnet *= 2; if (RL.includes('eye')) p.range *= 1.15; p.dashMax = RL.includes('hourglass') ? 1.32 : 2.2;
     if (MOD === 'glass') { p.maxHp = Math.round(p.maxHp * .5); p.dmgMul *= 2; }
@@ -317,7 +336,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
   function setInput(id, mx, my) { const p = find(id); if (!p) return; mx = +mx || 0; my = +my || 0; const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; } p.mx = mx; p.my = my; }
   function heal(p, n, quiet) { const b = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); if (!quiet && p.hp > b) { EV({ k: 'num', x: R(p.x), y: R(p.y - 14), v: R(p.hp - b), c: 3 }); SFX('heal', p.id); } }
   // XP commune à toute l'équipe : un seul niveau, chaque montée de niveau donne un choix à chaque joueur
-  function teamXP(v) { const xb = G.players.length ? 1 + .05 * G.players.reduce((a, q) => a + (q.meta.xp || 0) + ((q.meta.mast || 1) >= 8 ? 1 : 0), 0) / G.players.length : 1; G.xp += v * xb * xpMul(G.lvl); while (G.xp >= G.xpNext) { G.xp -= G.xpNext; G.lvl++; G.xpNext = xpFor(G.lvl); for (const q of G.players) { q.lvl = G.lvl; q.pending++; } } }
+  function teamXP(v) { const xb = G.players.length ? 1 + G.players.reduce((a, q) => a + .05 * ((q.meta.xp || 0) + ((q.meta.mast || 1) >= 8 ? 1 : 0)) + (q.petXp || 0) / 100, 0) / G.players.length : 1; G.xp += v * xb * xpMul(G.lvl); while (G.xp >= G.xpNext) { G.xp -= G.xpNext; G.lvl++; G.xpNext = xpFor(G.lvl); for (const q of G.players) { q.lvl = G.lvl; q.pending++; } } }
   function skill(id) { const p = find(id); if (!p || p.down || p.afk || p.skCd > 0 || (p.choices && !G.solo)) return; const S = SKILLS[p.hero]; if (!S) return;
     p.skCd = S.cd; p.nSkill = (p.nSkill | 0) + 1; curW = 'skill'; WX = null; const lv = 1 + p.lvl / 25; EV({ k: 'text', x: R(p.x), y: R(p.y - 22), s: S.name.toUpperCase(), c: '#ffe08a' });
     if (p.hero === 'brakk') { let dx = p.dir.x, dy = p.dir.y; const l = Math.hypot(dx, dy) || 1; p.ddx = dx / l; p.ddy = dy / l; p.dashT = .38; p.inv = Math.max(p.inv, .8);
@@ -331,6 +350,12 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
       EV({ k: 'puff', x: R(p.x + Math.cos(a) * 20), y: R(p.y + Math.sin(a) * 16), c: '#8aff9a', n: 8 }); } SFX('heal', p.id); }
     else if (p.hero === 'hrolf') { p.rage = 7; EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: 50, l: .4, c: '#ff5040' }); EV({ k: 'shake', v: 4 }); SFX('boom'); }
     curW = null; }
+  function petUpdate(p, dt) { const q = p.pet, PT = PETS[q.k], lvs = (p.meta.pet.lv || []).reduce((a, b) => a + b, 0), dmg = (PT.melee ? 10 : 7) * (1 + .05 * lvs) * (1 + tS() / 600);
+    q.t -= dt; let tx = p.x - 14 * p.face, ty = p.y - 6;
+    if (PT.melee) { const e = nearest(p.x, p.y, 90); if (e) { tx = e.x; ty = e.y; if (q.t <= 0 && Math.hypot(e.x - q.x, e.y - q.y) < e.r + 10) { q.t = .8; curW = 'pet'; WX = null; hit(e, dmg, { kb: 40, fx: q.x, fy: q.y }, p); curW = null; EV({ k: 'fx', f: 'slash', x: R(q.x), y: R(q.y - 2), R: e.x > q.x ? 10 : -10, l: .15, c: '#ffffff' }); } } }
+    else if (q.t <= 0) { const e = nearest(q.x, q.y, 130); if (e) { q.t = 1.1; const a = Math.atan2(e.y - q.y, e.x - q.x);
+      G.projs.push({ owner: p, x: q.x, y: q.y - 2, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, dmg, pierce: 1, life: .75, img: PT.pj, r: 3, kb: 20, hit: new Set(), rot: 0, w: 'pet', explode: PT.pj === 'fire' ? 14 : 0, slow: PT.pj === 'ice' ? 1.5 : 0 }); } else q.t = .3; }
+    const dx = tx - q.x, dy = ty - q.y, d = Math.hypot(dx, dy); if (d > 220) { q.x = p.x; q.y = p.y; } else if (d > 2) { const m = Math.min(d, (PT.melee ? 150 : 115) * dt * (d > 60 ? 2 : 1)); q.x += dx / d * m; q.y += dy / d * m; if (Math.abs(dx) > 1) q.f = dx < 0 ? -1 : 1; } }
   function hurtPlayer(p, d) { if (p.inv > 0 || p.down || p.afk || p.dashT > 0 || (p.choices && !G.solo)) return;
     if (p.hero === 'kaia' && Math.random() < .15) { p.inv = .3; p.critBuff = 1.5; EV({ k: 'text', x: R(p.x), y: R(p.y - 16), s: 'ESQUIVE', c: '#c894f0' }); SFX('dodge', p.id); return; }
     if (p.hero === 'brakk') { d *= .8; if (++p.hits >= 6) { p.hits = 0; shockwave(p); } }
@@ -373,7 +398,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
   function storyRestore(id, st) { const p = find(id); if (!p || !st) return; G.lvl = p.lvl = st.lvl || 1; G.xp = st.xp || 0; G.xpNext = xpFor(G.lvl);
     p.weapons = {}; for (const k in st.weapons || {}) if (WEAPONS[k]) p.weapons[k] = { lvl: st.weapons[k].lvl, t: 0, evo: !!st.weapons[k].evo }; if (!Object.keys(p.weapons).length) p.weapons[p.H.weapon] = { lvl: 1, t: 0 };
     p.passives = Object.assign({}, st.passives || {}); p.relics = (st.relics || []).filter(r => RELICS.some(x => x.id === r)); p.evoDone = !!st.evoDone; computeStats(p); p.hp = p.maxHp; }
-  function spawnMini() { const type = MAP.minion, T = ETYPES[type]; const e = makeEnemy(type, 240, IN.y0 + 14); G.gfl[0] = 1; G.miniCount++;
+  function spawnMini() { const type = MAP.minion, T = ETYPES[type]; const e = makeEnemy(type, CX, IN.y0 + 14); G.gfl[0] = 1; G.miniCount++;
     e.mini = true; e.hp = e.maxHp = e.maxHp * (26 + G.wave * .9) * (1 + .6 * (nP() - 1)); e.sc = 2.2; e.r *= 1.8; e.h *= 2.2; e.dmg *= 1.6; e.kbRes = .1; e.xp = 40; e.mt = 3; e.name = MININAME[type] || 'Capitaine';
     G.enemies.push(e); G.mini = e; if (!G.boss) G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'MINI-BOSS !', b: e.name }); EV({ k: 'shake', v: 4 }); }
   function miniAI(e, dx, dy, d, dt) { let vx = dx / d, vy = dy / d, sp = e.spd * 1.05; e.mt -= dt;
@@ -383,7 +408,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
     return [vx, vy, sp]; }
   function mkElite(e) { e.elite = true; e.hp = e.maxHp = e.maxHp * 7; e.dmg *= 1.4; e.sc = 1.5; e.r *= 1.35; e.h *= 1.5; e.xp = e.xp * 6 + 4; e.kbRes *= .3; e.spd *= .92; return e; }
   const eliteN = () => { let n = 0; for (const e of G.enemies) if (e.elite && !e.dead) n++; return n; };
-  const maxE = () => 260 + 50 * (nP() - 1);
+  const maxE = () => (G.story ? 260 : 330) + 50 * (nP() - 1);
   function spawnAtGate(type) { if (G.enemies.length >= maxE()) return; let gi = (Math.random() * 4) | 0;
     const ok = [0, 1, 2, 3].filter(i => !G.players.some(p => !p.down && Math.hypot(GATES[i].x - p.x, GATES[i].y - p.y) < 90)); if (ok.length && !ok.includes(gi)) gi = ok[(Math.random() * ok.length) | 0];
     const g = GATES[gi]; let x = g.x, y = g.y; if (g.s === 't' || g.s === 'b') x += rnd(-11, 11); else y += rnd(-11, 11); const e = makeEnemy(type, x, y); if (G.wave >= 3 && Math.random() < (.002 + .00015 * G.wave) * (MOD === 'elites' ? 3 : 1) * (G.vs ? 2 : 1) && eliteN() < 1 + nP() + (MOD === 'elites' ? 2 : 0)) mkElite(e); G.enemies.push(e); G.gfl[gi] = .35; }
@@ -392,12 +417,12 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
       if (sd === 0) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y0 + 14; } else if (sd === 1) { x = rnd(IN.x0 + 14, IN.x1 - 14); y = IN.y1 - 14; } else if (sd === 2) { x = IN.x0 + 14; y = rnd(IN.y0 + 14, IN.y1 - 14); } else { x = IN.x1 - 14; y = rnd(IN.y0 + 14, IN.y1 - 14); }
       if (G.players.some(p => Math.hypot(x - p.x, y - p.y) < 70)) continue; G.portals.push({ x, y, type: t, t: 1 + i * .04, m: 1 + i * .04, elite: i === 0 && G.wave >= 3 }); i++; } }
   function spawnBoss() { G.bossCount++; const bi = (G.bossCount - 1 + G.wi) % NB_ROT, tier = Math.floor((G.bossCount - 1) / NB_ROT), B = BOSSES[bi];
-    const e = makeEnemy(B.id, 240, IN.y0 + 12); G.gfl[0] = 1.2;
+    const e = makeEnemy(B.id, CX, IN.y0 + 12); G.gfl[0] = 1.2;
     e.boss = true; e.bi = bi; e.hp = e.maxHp = B.hp * (1 + (G.bossCount - 1) * .9) * (1 + tS() / 300) * (1 + .7 * (nP() - 1)); e.r = B.r; e.h = B.h; e.sc = B.sc;
     e.hp = e.maxHp = e.hp * DF.hp; e.spd = B.spd * (1 + tier * .15); e.dmg = B.dmg * (1 + tS() / 400) * DF.dmg; e.xp = 0; e.kbRes = .04; e.ct = 3; e.tele = 0; e.charge = 0; e.t2 = 5; e.tp = 0; e.split = 0; e.tier = tier;
     G.enemies.push(e); G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'VAGUE ' + G.wave + ' · BOSS', b: B.name + ' — ' + B.sub }); EV({ k: 'shake', v: 6 }); }
   function spawnFinal() { const bi = BOSSES.findIndex(b => b.id === WORLD.final), B = BOSSES[bi];
-    const e = makeEnemy(B.id, 240, IN.y0 + 18); G.gfl[0] = 2;
+    const e = makeEnemy(B.id, CX, IN.y0 + 18); G.gfl[0] = 2;
     e.boss = true; e.final = true; e.bi = bi; e.hp = e.maxHp = B.hp * 2.45 * (1 + tS() / 300) * (1 + .9 * (nP() - 1)) * DF.hp * (1 + .9 * Math.floor((G.wave - 1) / LAST_WAVE)); e.r = B.r; e.h = B.h; e.sc = B.sc;
     e.spd = B.spd; e.dmg = B.dmg * (1 + tS() / 400) * DF.dmg; e.xp = 0; e.kbRes = 0; e.ct = 3; e.tele = 0; e.charge = 0; e.t2 = 0; e.tier = 1; e.step = 0; e.burst = 0;
     G.enemies.push(e); G.boss = e; G.finalBoss = e; SFX('boss'); EV({ k: 'banner', a: G.inf && G.wave > LAST_WAVE ? 'BOSS FINAL · CYCLE ' + Math.ceil(G.wave / LAST_WAVE) : 'BOSS FINAL', b: B.name + ' — ' + B.sub }); EV({ k: 'shake', v: 10 }); }
@@ -405,7 +430,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
   /* ---------- pièges de terrain ---------- */
   function genTraps() { G.traps = []; const ty = TRAP_OF[MAP.id]; if (!ty) return; const n = ty === 'grave' ? 4 : ty === 'fire' || ty === 'icicle' || ty === 'frostvent' ? 5 : 6; let tries = 0;
     while (G.traps.length < n && tries++ < 400) { const x = rnd(IN.x0 + 40, IN.x1 - 40), y = rnd(IN.y0 + 34, IN.y1 - 34);
-      if (Math.hypot(x - 240, y - 158) < 72 || G.traps.some(t => Math.hypot(t.x - x, t.y - y) < 62) || GATES.some(g => Math.hypot(g.x - x, g.y - y) < 54)) continue;
+      if (Math.hypot(x - CX, y - CY - 14) < 72 || G.traps.some(t => Math.hypot(t.x - x, t.y - y) < 62) || GATES.some(g => Math.hypot(g.x - x, g.y - y) < 54)) continue;
       G.traps.push({ k: ty, x: R(x), y: R(y), r: ty === 'lava' ? 15 : ty === 'web' ? 18 : ty === 'bog' ? 22 : ty === 'ice' ? 22 : ty === 'frostvent' ? 18 : 10, t: rnd(1, 5), on: 0 }); } }
   function trapsUpdate(dt) { if (G.transT > 0) return;
     for (const tr of G.traps) { tr.t -= dt;
@@ -417,7 +442,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
       else if (tr.k === 'frostvent') { if (tr.t <= 0) { tr.on = tr.on ? 0 : 1; tr.t = tr.on ? 2 : rnd(3.5, 5); }
         if (tr.on) for (const p of G.players) if (!p.down && Math.hypot(p.x - tr.x, (p.y - tr.y) * 1.2) < tr.r) hurtPlayer(p, 4 + G.wave * .2); } } }
   /* ---------- événements ---------- */
-  function spawnEvent() { let k; do k = EVENT_IDS[(Math.random() * 3) | 0]; while (k === G.lastEv); G.lastEv = k; let x = 240, y = 150;
+  function spawnEvent() { let k; do k = EVENT_IDS[(Math.random() * 3) | 0]; while (k === G.lastEv); G.lastEv = k; let x = CX, y = CY + 6;
     for (let tries = 0; tries < 60; tries++) { x = rnd(IN.x0 + 50, IN.x1 - 50); y = rnd(IN.y0 + 40, IN.y1 - 40); if (!G.players.some(p => Math.hypot(p.x - x, p.y - y) < 70) && !G.traps.some(t => Math.hypot(t.x - x, t.y - y) < 40)) break; }
     G.event = { k, x: R(x), y: R(y), life: 40, prog: 0, need: k === 'altar' ? 3 : k === 'merchant' ? 1.5 : 1, price: 15 + G.wave * 2 };
     const T = { altar: ['AUTEL DE BÉNÉDICTION', 'Restez dessus pour recevoir une bénédiction'], merchant: ['MARCHAND AMBULANT', 'Pour ' + G.event.price + ' or : une amélioration pour chacun'], cursed: ['COFFRE MAUDIT', 'Un trésor… gardé par des élites'] }[k];
@@ -475,7 +500,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
           if (e.tele <= 0) { const a = e.atk;
             if (a === 'breath') { e.burst = 3; e.t2 = 0; }
             else if (a === 'dash') { e.charge = .8; e.cdx = dx / d; e.cdy = dy / d; }
-            else if (a === 'meteors') { const k = (rage ? 8 : 5) + nP(); for (let i = 0; i < k; i++) { const p = G.players.filter(q => !q.down)[i % Math.max(1, G.players.filter(q => !q.down).length)]; const tx = p ? p.x : 240, ty = p ? p.y : 144; warn(tx + (i < nP() ? 0 : rnd(-70, 70)), ty + (i < nP() ? 0 : rnd(-50, 50)), 22, 1.1 + i * .08, e.dmg * 1.1); } SFX('zap'); }
+            else if (a === 'meteors') { const k = (rage ? 8 : 5) + nP(); for (let i = 0; i < k; i++) { const p = G.players.filter(q => !q.down)[i % Math.max(1, G.players.filter(q => !q.down).length)]; const tx = p ? p.x : CX, ty = p ? p.y : CY; warn(tx + (i < nP() ? 0 : rnd(-70, 70)), ty + (i < nP() ? 0 : rnd(-50, 50)), 22, 1.1 + i * .08, e.dmg * 1.1); } SFX('zap'); }
             else if (a === 'summon') { for (let i = 0; i < 4 + nP(); i++) { const ang = i * TAU / (4 + nP()); G.portals.push({ x: clamp(e.x + Math.cos(ang) * 50, IN.x0 + 14, IN.x1 - 14), y: clamp(e.y + Math.sin(ang) * 36, IN.y0 + 14, IN.y1 - 14), type: MAP.minion, t: .9, m: .9 }); } }
             else if (a === 'ring') { for (let w = 0; w < 2; w++) { const k = rage ? 20 : 16, o = w * Math.PI / k; for (let i = 0; i < k; i++) eShoot(e.x, e.y, o + i * TAU / k, 80 + w * 25, e.dmg * .7, pj, 4); } SFX('boom'); EV({ k: 'shake', v: 4 }); } } }
         else if (e.ct <= 0) { e.ct = cd; e.atk = seq[e.step++ % seq.length]; e.tele = e.atk === 'dash' ? .6 : .7; }
@@ -631,6 +656,8 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
       p.inv -= dt; p.critBuff -= dt; if (p.regen) p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
       if (p.hero === 'aldric') for (const q of G.players) if (!q.down && Math.hypot(q.x - p.x, q.y - p.y) < 70) { const hb = q.hp; q.hp = Math.min(q.maxHp, q.hp + dt); if (q !== p) p.healed += q.hp - hb; }
       for (const t of p.tempW) t.life -= dt; p.tempW = p.tempW.filter(t => t.life > 0);
+      if (p.meta.pet && !p.pet) { const k = PETS.findIndex(x => x.id === p.meta.pet.id); if (k >= 0) p.pet = { k, x: p.x - 14, y: p.y - 6, t: 1, f: 1 }; }
+      if (p.pet) petUpdate(p, dt);
     }
     if (G.story) storyTick(dt);
     else {
@@ -642,7 +669,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
         if (G.wave % LAST_WAVE === 0) { horde(); spawnFinal(); if (G.inf) G.gateBoss = G.boss; }
         else if (G.wave % 5 === 0) { horde(); spawnBoss(); if (isGate(G.wave)) G.gateBoss = G.boss; }
         else { const wz = [1, 11, 21].includes(wcyc(G.wave)) ? 0 : 1; EV({ k: 'banner', a: 'VAGUE ' + G.wave + (G.inf ? '' : '/' + LAST_WAVE), b: G.wave === 1 ? 'Les monstres sortent des bois…' : wz === 0 ? MAP.name : 'Une horde approche !' }); if (G.wave > 1) horde(); if (G.wave % 5 === 2) spawnEvent(); if (wcyc(G.wave) % 5 === 3) spawnMini(); } } }
-    if (G.transT <= 0) G.spawnT -= dt; const iv = Math.max(.06, 1.4 / (1 + G.t / 45) / (1 + .6 * (nP() - 1)) / DF.spawn / (MOD === 'swarm' ? 1.5 : 1)); while (G.spawnT <= 0) { G.spawnT += iv; spawnAtGate(pickType()); }
+    if (G.transT <= 0) G.spawnT -= dt; const iv = Math.max(.05, 1.12 / (1 + G.t / 45) / (1 + .6 * (nP() - 1)) / DF.spawn / (MOD === 'swarm' ? 1.5 : 1)); while (G.spawnT <= 0) { G.spawnT += iv; spawnAtGate(pickType()); }
     for (let i = 0; i < 4; i++) G.gfl[i] -= dt; trapsUpdate(dt); eventUpdate(dt); }
     for (const q of G.portals) { q.t -= dt; if (q.t <= 0) { q.dead = true; if (G.enemies.length < maxE() + 40) { const e = makeEnemy(q.type, q.x, q.y); if (q.elite) mkElite(e); if (q.sent) e.sent = true; G.enemies.push(e); EV({ k: 'puff', x: R(q.x), y: R(q.y), c: '#b070ff', n: 6 }); } } } G.portals = G.portals.filter(q => !q.dead);
 
@@ -720,7 +747,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
     s.P = G.players.map(p => { const sh = p.weapons.shield, ws = p.weapons.wisp, au = p.weapons.aura;
       return [p.id, HERO_IDS.indexOf(p.hero), R(p.x), R(p.y), p.face, Math.ceil(p.hp), Math.ceil(p.maxHp), p.lvl,
         (p.moving ? 1 : 0) | (p.inv > 0 ? 2 : 0) | (p.down ? 4 : 0) | (p.choices && !G.solo ? 8 : 0) | (p.critBuff > 0 ? 16 : 0) | (sh && sh.evo ? 32 : 0) | (p.dashT > 0 ? 64 : 0) | (p.afk ? 128 : 0),
-        Math.round(p.rev * 10), sh && sh.pos ? sh.pos.flatMap(q => [R(q[0]), R(q[1])]) : 0, ws && ws.pos ? ws.pos.flatMap(q => [R(q[0]), R(q[1]), q[2] ? 1 : 0]) : 0, au && au.r ? R(au.r) : 0, p.name, (() => { let r = 0; for (const id in p.weapons) { const W = WEAPONS[id], w = p.weapons[id]; if (W && (W.base || id) === 'frost' && w.evo) r = Math.max(r, w.r || 0); } return R(r); })(), p.skin, p.meta.mast || 1]; });
+        Math.round(p.rev * 10), sh && sh.pos ? sh.pos.flatMap(q => [R(q[0]), R(q[1])]) : 0, ws && ws.pos ? ws.pos.flatMap(q => [R(q[0]), R(q[1]), q[2] ? 1 : 0]) : 0, au && au.r ? R(au.r) : 0, p.name, (() => { let r = 0; for (const id in p.weapons) { const W = WEAPONS[id], w = p.weapons[id]; if (W && (W.base || id) === 'frost' && w.evo) r = Math.max(r, w.r || 0); } return R(r); })(), p.skin, p.meta.mast || 1, p.pet ? p.pet.k + 1 : 0, p.pet ? R(p.pet.x) : 0, p.pet ? R(p.pet.y) : 0, p.pet && p.pet.f < 0 ? 1 : 0]; });
     const E = []; for (const e of G.enemies) { if (e.dead) continue; E.push(e.id, ETYPE_IDS.indexOf(e.type), R(e.x), R(e.y), (e.face < 0 ? 1 : 0) | (e.flash > 0 ? 2 : 0) | (e.tele > 0 || e.mtele > 0 ? 4 : 0) | (e.boss ? 8 : 0) | (e.elite ? 16 : 0) | (e.mini ? 32 : 0), e.elite || e.mini ? Math.max(1, Math.round(e.hp / e.maxHp * 100)) : 0); } s.E = E;
     const T = []; for (const tr of G.traps) T.push(TRAP_IDS.indexOf(tr.k), tr.x, tr.y, tr.k === 'spikes' ? tr.on : tr.k === 'grave' ? (tr.t < 1.5 ? 1 : 0) : tr.k === 'fire' || tr.k === 'icicle' ? (tr.t < 1.3 ? 1 : 0) : tr.k === 'frostvent' ? tr.on : 0); s.T = T;
     const ev = G.event; s.X = ev ? [EVENT_IDS.indexOf(ev.k), ev.x, ev.y, Math.round(clamp(ev.prog / ev.need, 0, 1) * 100), Math.ceil(ev.life), ev.price] : 0;
@@ -748,5 +775,5 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
   return { G, spawnQ, placeItem, storyCfg, storyState, storyRestore, receive, report, addPlayer, removePlayer, setInput, reroll, dash, skill, setAfk, emote, choose, update, snapshot, meState };
 }
 
-return { SKILLS, createGame, xpFor, MAST_XP, mastLevel, MAST_BONUS, RELICS, isXmas, MODS, SKINS, dailyOf, trapState, DIFFS, TRAP_IDS, TRAP_INFO, EVENT_IDS, BLESS, SHOP, cleanMeta, MAPS, WORLDS, LAST_WAVE, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
+return { PETS, PET_XP, PET_STAT, petLevel, SKILLS, createGame, xpFor, MAST_XP, mastLevel, MAST_BONUS, RELICS, isXmas, MODS, SKINS, dailyOf, trapState, DIFFS, TRAP_IDS, TRAP_INFO, EVENT_IDS, BLESS, SHOP, cleanMeta, MAPS, WORLDS, LAST_WAVE, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, ARW, ARH, CX, CY, IN };
 });
