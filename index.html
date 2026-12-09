@@ -1266,7 +1266,7 @@ function saveMeta(){META.ts=Date.now();try{localStorage.setItem('valombre_meta',
 function mastXp(h){return (META.mast&&META.mast[h])|0;}function mastLv(h){return VC.mastLevel(mastXp(h));}function metaFor(h){const o={};for(const k in VC.SHOP)o[k]=VC.SHOP[k].hero?((META.uph[h]||{})[k]|0):(META.up[k]|0);o.mast=mastLv(h);return o;}
 function shopLevels(){let n=0;for(const k in META.up)if(!VC.SHOP[k]||!VC.SHOP[k].hero)n+=META.up[k]|0;for(const h in META.uph)for(const k in META.uph[h])n+=META.uph[h][k]|0;return n;}
 /* migration v3.3 : les améliorations de stats deviennent propres à chaque héros ; l'or déjà dépensé dessus est rendu */
-function migrate33(){if(META.v33)return;let back=0;for(const k in VC.SHOP){if(!VC.SHOP[k].hero)continue;const l=META.up[k]|0;for(let i=0;i<l;i++)back+=VC.SHOP[k].cost[i]/3;delete META.up[k];}META.uph=META.uph||{};META.v33=1;if(back){META.gold+=Math.round(back);META.refund=Math.round(back);}try{localStorage.setItem('valombre_meta',JSON.stringify(META));}catch(e){}}
+function migrate33(){if(META.v33)return;let back=0;for(const k in VC.SHOP){if(!VC.SHOP[k].hero)continue;const l=META.up[k]|0;for(let i=0;i<l;i++)back+=VC.SHOP[k].cost[i]/15;delete META.up[k];}META.uph=META.uph||{};META.v33=1;if(back){META.gold+=Math.round(back);META.refund=Math.round(back);}try{localStorage.setItem('valombre_meta',JSON.stringify(META));}catch(e){}}
 migrate33();
 function heroOk(id){const h=HEROES.find(x=>x.id===id);if(!h||!h.unlock)return true;return META.heroes.includes(id)||!!META.wins[h.unlock.world];}
 function earnGold(raw,win,wid){const g=Math.round((raw||0)*(1+.1*(META.up.gold||0)));META.gold+=g;let unl='';
@@ -1623,7 +1623,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.7',VDATE='9 déc. 2026',VNOTE='menu épuré';
+const VERSION='3.8',VDATE='9 déc. 2026',VNOTE='menu épuré';
 $('ver').textContent='VERSION '+VERSION;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);
