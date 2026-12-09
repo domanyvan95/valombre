@@ -1700,14 +1700,14 @@ buildMaps();
 let last=performance.now();
 function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
  if(SCN&&SS){ambient(dt,SS.C?VC.MAPS.findIndex(m=>m.id===SS.C.biome):0);renderScene(t,dt);drawAmb(t);playSong(pickSong());requestAnimationFrame(loop);return;}
- if(STORY_ON&&state==='play')storyTick(dt);
+ if(STORY_ON&&state==='play')storyTick(dt*SPEED);
  if(state==='play'){const[mx,my]=input();
   if(mode==='solo'&&!pausedLocal){game.setInput(myId,mx,my);const n=Math.ceil(SPEED);for(let i=0;i<n;i++)game.update(dt*SPEED/n);applySnap(game.snapshot(),game.meState(myId));}
   else if(mode==='net'){sendInput(mx,my);predict(dt,mx,my);}
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.13',VDATE='9 déc. 2026',VNOTE='menu épuré';
+const VERSION='3.14',VDATE='9 déc. 2026',VNOTE='menu épuré';
 $('ver').textContent='VERSION '+VERSION;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);
