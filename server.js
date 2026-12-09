@@ -21,6 +21,8 @@ const server = http.createServer((req, res) => {
   if (u === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); return; }
   if (u === '/api/top') { apiTop(req, res); return; }
   if (u === '/api/score' && req.method === 'POST') { apiScore(req, res); return; }
+  if (u === '/api/save' && req.method === 'POST') { apiSave(req, res); return; }
+  if (u === '/api/load' && req.method === 'POST') { apiLoad(req, res); return; }
   if (u === '/') u = '/index.html';
   if (!PUBLIC_FILES.has(u)) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Introuvable'); return; }
   const file = path.normalize(path.join(PUB, u));
@@ -45,7 +47,7 @@ function makeCode() {
 function send(ws, o) { if (ws.readyState === 1) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); }
 // Pseudos uniques : nom (sans accents ni majuscules) -> jeton secret du joueur qui l'a choisi.
 // Gardé en mémoire tant que le serveur tourne (remis à zéro quand Render le redémarre).
-const NAMES = new Map();
+const NAMES = new Map(), DISP = new Map(), ONLINE = new Map(); // ONLINE : clé du pseudo -> connexions ouvertes
 const nameKey = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 function claimName(c, rawName, rawToken) {
   const name = String(rawName || '').replace(/\s+/g, ' ').trim(), token = String(rawToken || '');
@@ -53,10 +55,22 @@ function claimName(c, rawName, rawToken) {
   if (!/^[a-z0-9]{12,40}$/.test(token)) return 'Recharge la page puis réessaie.';
   const k = nameKey(name), owner = NAMES.get(k);
   if (owner && owner !== token) return 'Le pseudo « ' + name + ' » est déjà pris. Choisis-en un autre.';
-  for (const [kk, tt] of NAMES) if (tt === token && kk !== k) NAMES.delete(kk);
-  NAMES.set(k, token); c.name = name; c.token = token; store.saveName(k, name, token).catch(e => console.error('saveName', e.message)); return null;
+  for (const [kk, tt] of NAMES) if (tt === token && kk !== k) { NAMES.delete(kk); DISP.delete(kk); store.rename(kk, k).catch(e => console.error('rename', e.message)); }
+  NAMES.set(k, token); DISP.set(k, name); if (c.nk && c.nk !== k) offline(c); c.name = name; c.token = token; if (c.ws) { c.nk = k; if (!ONLINE.has(k)) ONLINE.set(k, new Set()); ONLINE.get(k).add(c); } store.saveName(k, name, token).catch(e => console.error('saveName', e.message)); return null;
 }
 
+function offline(c) { const s = ONLINE.get(c.nk); if (s) { s.delete(c); if (!s.size) ONLINE.delete(c.nk); } c.nk = null; }
+/* ---------- amis ---------- */
+function friendStatus(k) { const s = ONLINE.get(k); if (!s || !s.size) return { st: 'off' }; for (const c of s) if (c.room) return { st: c.room.state === 'play' ? 'play' : 'lobby', code: c.room.state === 'lobby' && c.room.clients.length < MAX_PLAYERS ? c.room.code : null }; return { st: 'on' }; }
+async function sendFriends(c) { if (!c.nk) return; try { const fs = await store.friendsOf(c.nk); send(c.ws, { t: 'friends', list: fs.map(f => Object.assign({ name: DISP.get(f) || f }, friendStatus(f))) }); } catch (e) { console.error('friends', e.message); } }
+/* ---------- sauvegarde en ligne ---------- */
+function readJson(req, max, cb) { let body = ''; req.on('data', d => { body += d; if (body.length > max) req.destroy(); }); req.on('end', () => { let m = null; try { m = JSON.parse(body); } catch (e) { /* invalide */ } cb(m); }); }
+function authOf(m) { const name = String(m && m.name || '').replace(/\s+/g, ' ').trim(), token = String(m && m.token || ''), k = nameKey(name); return NAMES.get(k) === token && /^[a-z0-9]{12,40}$/.test(token) ? k : null; }
+function apiSave(req, res) { readJson(req, 40000, m => { const k = authOf(m); if (!k) { json(res, 403, { err: 'Pseudo ou code incorrect' }); return; }
+  const data = String(m.data || ''); try { JSON.parse(data); } catch (e) { json(res, 400, { err: 'Données invalides' }); return; }
+  store.saveData(k, data).then(() => json(res, 200, { ok: 1 }), e => { console.error('save', e.message); json(res, 500, { err: 'Sauvegarde impossible' }); }); }); }
+function apiLoad(req, res) { readJson(req, 2000, m => { const k = authOf(m); if (!k) { json(res, 403, { err: 'Pseudo ou code de sauvegarde incorrect' }); return; }
+  store.loadData(k).then(d => json(res, 200, { data: d, name: DISP.get(k) || m.name }), e => { console.error('load', e.message); json(res, 500, { err: 'Chargement impossible' }); }); }); }
 /* ---------- classement ---------- */
 const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(JSON.stringify(o)); };
 const topCache = new Map();
@@ -126,6 +140,10 @@ wss.on('connection', ws => {
     if (!m || typeof m.t !== 'string') return;
     const room = c.room;
     switch (m.t) {
+      case 'friends': sendFriends(c); break;
+      case 'addfriend': { if (!c.nk) break; const f = nameKey(String(m.name || '').replace(/\s+/g, ' ').trim()); if (!NAMES.has(f)) { send(ws, { t: 'err', msg: 'Aucun joueur ne s\'appelle « ' + String(m.name || '').slice(0, 14) + ' ».' }); break; } if (f === c.nk) break; store.addFriend(c.nk, f).then(() => sendFriends(c)).catch(() => {}); break; }
+      case 'delfriend': { if (!c.nk) break; store.delFriend(c.nk, nameKey(String(m.name || ''))).then(() => sendFriends(c)).catch(() => {}); break; }
+      case 'invite': { if (!c.room || c.room.state !== 'lobby' || (c.lastInv && Date.now() - c.lastInv < 2000)) break; c.lastInv = Date.now(); const s = ONLINE.get(nameKey(String(m.name || ''))); if (s) for (const x of s) if (!x.room) send(x.ws, { t: 'invited', from: c.name, code: c.room.code }); send(ws, { t: 'info', msg: s && s.size ? 'Invitation envoyée à ' + String(m.name).slice(0, 14) + ' !' : String(m.name).slice(0, 14) + ' n\'est pas en ligne.' }); break; }
       case 'claim': { const err = claimName(c, m.name, m.token); send(ws, err ? { t: 'err', msg: err, nameErr: true } : { t: 'claimed', name: c.name }); break; }
       case 'create': {
         if (room) return;
@@ -168,7 +186,7 @@ wss.on('connection', ws => {
         const oc = r && tok && r.clients.find(x => x.token === tok && x.gone);
         if (!oc) { send(ws, { t: 'err', msg: 'Impossible de reprendre la partie (elle est peut-être terminée).', resumeFail: true }); return; }
         if (wss.clientsInfo) wss.clientsInfo.delete(c);
-        oc.ws = ws; oc.gone = 0; oc.alive = true; c = oc; if (wss.clientsInfo) wss.clientsInfo.add(oc);
+        oc.ws = ws; oc.gone = 0; { const k = nameKey(oc.name || ''); if (NAMES.get(k) === oc.token) { oc.nk = k; if (!ONLINE.has(k)) ONLINE.set(k, new Set()); ONLINE.get(k).add(oc); } } oc.alive = true; c = oc; if (wss.clientsInfo) wss.clientsInfo.add(oc);
         if (gameOf(r, oc)) gameOf(r, oc).setAfk(oc.id, false);
         send(ws, { t: 'you', id: oc.id }); send(ws, lobbyMsg(r)); if (r.state === 'play') send(ws, { t: 'start', resumed: true });
         break;
@@ -178,6 +196,7 @@ wss.on('connection', ws => {
     }
   });
   ws.on('close', () => {
+    if (c.ws === ws) offline(c);
     if (c.ws !== ws) return;
     const room = c.room;
     // en pleine partie : on garde la place du joueur 60 s pour qu'il puisse revenir
@@ -236,5 +255,5 @@ setInterval(() => {
 }, 25000);
 
 store.init().catch(e => { console.error('Base de données injoignable, passage en mémoire :', e.message); store = makeStore.memory(); return store.init(); })
-  .then(names => { for (const [k, t] of names) if (!NAMES.has(k)) NAMES.set(k, t); console.log('Sauvegarde : ' + store.kind + ' (' + NAMES.size + ' pseudos)'); });
+  .then(({ tokens, disp }) => { for (const [k, t] of tokens) if (!NAMES.has(k)) NAMES.set(k, t); for (const [k, n] of disp) if (!DISP.has(k)) DISP.set(k, n); console.log('Sauvegarde : ' + store.kind + ' (' + NAMES.size + ' pseudos)'); });
 server.listen(PORT, () => console.log('Valombre en ligne sur le port ' + PORT));
