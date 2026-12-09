@@ -140,7 +140,7 @@ const DIFFS = [{ id: 0, name: 'Normal', hp: 1, dmg: 1, gold: 1, spawn: 1, d: 'Le
 const WAVES_PER_ZONE = 10, LAST_WAVE = 25;
 // vague dans le cycle (1..25) ; changement de zone après les boss des vagues 10 et 20, boss final à la 25
 const wcyc = w => ((w - 1) % LAST_WAVE) + 1, isGate = w => wcyc(w) === 10 || wcyc(w) === 20;
-const SKINS = [{ id: 'base', name: 'Originale', price: 0 }, { id: 'red', name: 'Écarlate', price: 300 }, { id: 'frost', name: 'Givre', price: 400 }, { id: 'shadow', name: 'Ombre', price: 500 }, { id: 'gold', name: 'Or royal', price: 0, ach: 'win_all' }, { id: 'emerald', name: 'Émeraude', price: 600 }];
+const SKINS = [{ id: 'base', name: 'Originale', price: 0 }, { id: 'red', name: 'Écarlate', price: 300 }, { id: 'frost', name: 'Givre', price: 400 }, { id: 'shadow', name: 'Ombre', price: 500 }, { id: 'gold', name: 'Or royal', price: 0, ach: 'win_all' }, { id: 'emerald', name: 'Émeraude', price: 600 }, { id: 'santa', name: 'Père Noël', price: 0, ach: 'xmas' }];
 const MODS = [{ id: 'glass', name: 'Canon de verre', d: 'PV divisés par 2, dégâts doublés' }, { id: 'swarm', name: 'Nuée', d: '50 % de monstres en plus, or ×1,5' },
   { id: 'elites', name: 'Élite', d: "Trois fois plus d'élites" }, { id: 'fast', name: 'Frénésie', d: 'Monstres 25 % plus rapides' },
   { id: 'famine', name: 'Disette', d: 'Aucun cœur ni poulet ne tombe' }, { id: 'arsenal', name: 'Arsenal', d: 'Tu commences avec 2 armes de plus' }];
@@ -152,7 +152,10 @@ function dailyOf(date) { let h = 2166136261; for (const ch of 'valombre' + date)
 const worldOf = id => { const i = WORLDS.findIndex(w => w.id === id); if (i >= 0) return i; if (id === 'cendre') return 1; return 0; };
 const EPROJ_IDS = ['orb', 'fire', 'rock', 'shard', 'bone', 'spit', 'snow'];
 const PROJ_IDS = ['dagger', 'arrow', 'bolt', 'fire', 'axe', 'ice', 'bomb', 'boomer'];
-const PICK_IDS = ['chest', 'food', 'magnet', 'heart', 'scroll', 'gold'];
+const PICK_IDS = ['chest', 'food', 'magnet', 'heart', 'scroll', 'gold', 'gift'];
+// Événement de Noël : du 1er décembre au 6 janvier (date AAAA-MM-JJ)
+const isXmas = d => { const m = +d.slice(5, 7), j = +d.slice(8, 10); return m === 12 || (m === 1 && j <= 6); };
+const MININAME = { skel: 'Ossyrion, le Squelette chef', spider: 'Tisseuse, la Mère des araignées', zombie: 'Gargouillard, le Zombie géant', wraith: 'Hurlevent, le Spectre ancien', magma: 'Brasier, le Cœur de magma', knight: 'Sire Noirval, le Chevalier noir', icewolf: 'Crocs-Blancs, le Loup alpha', frostbat: 'Givrelle, la Reine des chauves-souris', iceknight: 'Sire Glacior, le Chevalier de glace' };
 const TRAP_IDS = ['spikes', 'web', 'grave', 'lava', 'fire', 'ice', 'icicle', 'frostvent'];
 const TRAP_OF = { plaine: 'spikes', foret: 'web', crypte: 'grave', cendre: 'lava', forge: 'lava', citadelle: 'fire', toundra: 'ice', caverne: 'icicle', palais: 'frostvent' };
 const TRAP_INFO = { spikes: 'Pièges à pointes', web: 'Toiles qui ralentissent', grave: 'Tombes qui relâchent des morts', lava: 'Lave brûlante', fire: 'Braseros qui explosent', ice: 'Glace qui fait glisser', icicle: 'Stalactites qui tombent', frostvent: 'Souffles glacés' };
@@ -170,7 +173,7 @@ const xpMul = lvl => 1 / (1 + .08 * (lvl - 1));
 
 function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.some(m => m.id === opts.mod) ? opts.mod : null; const DF = DIFFS[Math.max(0, Math.min(2, opts.diff | 0))];
   const WI = worldOf(worldId), WORLD = WORLDS[WI]; let MI = WORLD.zones[0], MAP = MAPS[MI];
-  const G = { solo, vs: !!opts.vs, sendOut: 0, sentTotal: 0, recv: 0, mod: MOD, bossKills: 0, eliteKills: 0, evUsed: 0, diff: DF.id, inf: !!opts.inf, gold: 0, traps: [], event: null, bless: null, lastEv: null, world: WORLD.id, wi: WI, zone: 0, zoneStart: 0, transT: 0, gateBoss: null, finalBoss: null, win: false, warns: [], map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
+  const G = { solo, xmas: !!opts.xmas, gifts: 0, mini: null, miniCount: 0, vs: !!opts.vs, sendOut: 0, sentTotal: 0, recv: 0, mod: MOD, bossKills: 0, eliteKills: 0, evUsed: 0, diff: DF.id, inf: !!opts.inf, gold: 0, traps: [], event: null, bless: null, lastEv: null, world: WORLD.id, wi: WI, zone: 0, zoneStart: 0, transT: 0, gateBoss: null, finalBoss: null, win: false, warns: [], map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
   let sfxSeen = new Set(), curW = null;
   const EV = o => { if (o.k === 'num') { if (G.nNum >= 60) return; G.nNum++; } if (G.ev.length < 500) G.ev.push(o); };
   const SFX = (s, p) => { const k = s + (p == null ? '' : ':' + p); if (sfxSeen.has(k)) return; sfxSeen.add(k); EV({ k: 'sfx', s, p }); };
@@ -226,6 +229,14 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     let s = 0; for (const w of ws) s += w[1]; let r = Math.random() * s; for (const w of ws) { r -= w[1]; if (r <= 0) return w[0]; } return ws[0][0]; }
   function makeEnemy(type, x, y) { const T = ETYPES[type], m = (1 + G.t / 75) * (1 + .25 * (nP() - 1));
     return { id: G.eid++, type, x, y, hp: T.hp * m * DF.hp, maxHp: T.hp * m * DF.hp, spd: T.spd * rnd(.9, 1.1) * (MOD === 'fast' ? 1.25 : 1), dmg: T.dmg * (1 + G.t / 400) * DF.dmg, xp: T.xp, r: T.r, h: T.h, col: T.col, kbRes: T.kbRes ?? 1, atk: T.atk || null, pj: T.pj, sht: rnd(1, 3), tele: 0, kbx: 0, kby: 0, flash: 0, ht: {}, face: 1, ph: rnd(TAU), sc: 1, dead: false }; }
+  function spawnMini() { const type = MAP.minion, T = ETYPES[type]; const e = makeEnemy(type, 240, IN.y0 + 14); G.gfl[0] = 1; G.miniCount++;
+    e.mini = true; e.hp = e.maxHp = e.maxHp * (26 + G.wave * .9) * (1 + .6 * (nP() - 1)); e.sc = 2.2; e.r *= 1.8; e.h *= 2.2; e.dmg *= 1.6; e.kbRes = .1; e.xp = 40; e.mt = 3; e.name = MININAME[type] || 'Capitaine';
+    G.enemies.push(e); G.mini = e; if (!G.boss) G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'MINI-BOSS !', b: e.name }); EV({ k: 'shake', v: 4 }); }
+  function miniAI(e, dx, dy, d, dt) { let vx = dx / d, vy = dy / d, sp = e.spd * 1.05; e.mt -= dt;
+    if (e.charge > 0) { e.charge -= dt; vx = e.cdx; vy = e.cdy; sp = 165; }
+    else if (e.mtele > 0) { e.mtele -= dt; sp = 0; if (e.mtele <= 0) { if (e.atk) { const k = e.atk === 'long' ? 12 : 7, base = Math.atan2(dy, dx); for (let i = 0; i < k; i++) eShoot(e.x, e.y - 4, e.atk === 'long' ? base + i * TAU / k : base + (i - (k - 1) / 2) * .16, 95, e.dmg * .6, e.pj, 4); SFX('zap'); } else { e.charge = .7; e.cdx = dx / d; e.cdy = dy / d; } } }
+    else if (e.mt <= 0) { e.mt = e.atk ? 3.2 : 4; e.mtele = .6; }
+    return [vx, vy, sp]; }
   function mkElite(e) { e.elite = true; e.hp = e.maxHp = e.maxHp * 7; e.dmg *= 1.4; e.sc = 1.5; e.r *= 1.35; e.h *= 1.5; e.xp = e.xp * 6 + 4; e.kbRes *= .3; e.spd *= .92; return e; }
   const eliteN = () => { let n = 0; for (const e of G.enemies) if (e.elite && !e.dead) n++; return n; };
   const maxE = () => 260 + 50 * (nP() - 1);
@@ -280,7 +291,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     else if (ev.life <= 0) { G.event = null; EV({ k: 'puff', x: ev.x, y: ev.y, c: '#b070ff', n: 10 }); } }
   function nextZone() {
     G.zone++; MI = WORLD.zones[G.zone % 3]; MAP = MAPS[MI]; G.mi = MI; G.map = MAP.id; G.zoneStart = G.t;
-    G.enemies = []; G.eprojs = []; G.projs = []; G.portals = []; G.pickups = []; G.warns = []; G.boss = null; G.event = null; genTraps();
+    G.enemies = []; G.eprojs = []; G.projs = []; G.portals = []; G.pickups = []; G.warns = []; G.boss = null; G.mini = null; G.event = null; genTraps();
     G.players.forEach((p, i) => { const sp = SPAWN[i % 4]; p.x = sp[0]; p.y = sp[1]; if (p.down) { p.down = false; p.hp = p.maxHp * .5; p.rev = 0; } else p.hp = Math.min(p.maxHp, p.hp + p.maxHp * .3); p.inv = 2.5; });
     G.nextWave = G.t + 4; G.spawnT = 2;
     EV({ k: 'zone', z: G.zone, m: MI }); EV({ k: 'banner', a: 'ZONE ' + (G.zone % 3 + 1) + '/3' + (G.zone >= 3 ? ' · CYCLE ' + (Math.floor(G.zone / 3) + 1) : ''), b: MAP.name + ' · ' + TRAP_INFO[TRAP_OF[MAP.id]] }); SFX('level'); }
@@ -343,9 +354,12 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     if (e.final && !G.inf) { G.boss = null; G.win = true; G.over = true; SFX('level'); EV({ k: 'shake', v: 12 }); EV({ k: 'banner', a: 'VICTOIRE !', b: WORLD.name + ' terminé !' }); return; }
     if (e.boss) G.bossKills++; if (e.elite) G.eliteKills++;
     if (G.vs && !e.sent && (e.elite || e.boss)) { const k = e.boss ? 2 : 1; G.sendOut += k; G.sentTotal += k; EV({ k: 'text', x: R(e.x), y: R(e.y - 26), s: 'RENFORTS ENVOYÉS !', c: '#ff9a5a' }); }
-    if (e.boss) { G.pickups.push({ x: e.x, y: e.y, t: 'chest' }); for (let i = 0; i < 5; i++) G.pickups.push({ x: e.x + rnd(-26, 26), y: e.y + rnd(-20, 20), t: 'gold', v: 5 }); if (G.boss === e) G.boss = null; SFX('boom'); EV({ k: 'shake', v: 8 }); vacuum();
+    if (e.boss) { G.pickups.push({ x: e.x, y: e.y, t: 'chest' }); for (let i = 0; i < 5; i++) G.pickups.push({ x: e.x + rnd(-26, 26), y: e.y + rnd(-20, 20), t: 'gold', v: 5 }); if (G.boss === e) G.boss = G.mini && !G.mini.dead ? G.mini : null; SFX('boom'); EV({ k: 'shake', v: 8 }); vacuum();
       if (e === G.gateBoss) { G.gateBoss = null; G.transT = 5; EV({ k: 'banner', a: e.final ? 'BOSS FINAL VAINCU !' : 'ZONE TERMINÉE !', b: 'En route vers : ' + MAPS[WORLD.zones[(G.zone + 1) % 3]].name }); }
       return; }
+    if (e.mini) { if (G.boss === e) G.boss = null; if (G.mini === e) G.mini = null; G.pickups.push({ x: e.x, y: e.y, t: 'chest' }); for (let i = 0; i < 4; i++) G.pickups.push({ x: e.x + rnd(-20, 20), y: e.y + rnd(-16, 16), t: 'gold', v: 3, life: 30 });
+      if (G.xmas) G.pickups.push({ x: e.x + 10, y: e.y, t: 'gift', life: 30 }); EV({ k: 'banner', a: 'MINI-BOSS VAINCU !', b: e.name }); SFX('boom'); EV({ k: 'shake', v: 5 }); return; }
+    if (G.xmas && (e.elite || Math.random() < .005) && G.pickups.length < 60) G.pickups.push({ x: e.x + rnd(-6, 6), y: e.y, t: 'gift', life: 25 });
     if (e.elite) { for (let i = 0; i < 2; i++) G.pickups.push({ x: e.x + rnd(-14, 14), y: e.y + rnd(-10, 10), t: 'gold', v: 2, life: 25 });
       G.pickups.push(Math.random() < .15 ? { x: e.x, y: e.y, t: 'chest' } : { x: e.x, y: e.y, t: 'heart', life: 25 }); EV({ k: 'text', x: R(e.x), y: R(e.y - 16), s: 'ÉLITE VAINCU', c: '#e8c547' }); SFX('boom'); }
     const r = Math.random(), dp = t => { if (G.pickups.length < 40) G.pickups.push({ x: e.x, y: e.y, t, life: 20 }); };
@@ -464,7 +478,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
       else { G.nextWave = G.t + 45; G.wave++;
         if (G.wave % LAST_WAVE === 0) { horde(); spawnFinal(); if (G.inf) G.gateBoss = G.boss; }
         else if (G.wave % 5 === 0) { horde(); spawnBoss(); if (isGate(G.wave)) G.gateBoss = G.boss; }
-        else { const wz = [1, 11, 21].includes(wcyc(G.wave)) ? 0 : 1; EV({ k: 'banner', a: 'VAGUE ' + G.wave + (G.inf ? '' : '/' + LAST_WAVE), b: G.wave === 1 ? 'Les monstres sortent des bois…' : wz === 0 ? MAP.name : 'Une horde approche !' }); if (G.wave > 1) horde(); if (G.wave % 5 === 3) spawnEvent(); } } }
+        else { const wz = [1, 11, 21].includes(wcyc(G.wave)) ? 0 : 1; EV({ k: 'banner', a: 'VAGUE ' + G.wave + (G.inf ? '' : '/' + LAST_WAVE), b: G.wave === 1 ? 'Les monstres sortent des bois…' : wz === 0 ? MAP.name : 'Une horde approche !' }); if (G.wave > 1) horde(); if (G.wave % 5 === 2) spawnEvent(); if (wcyc(G.wave) % 5 === 3) spawnMini(); } } }
     if (G.transT <= 0) G.spawnT -= dt; const iv = Math.max(.06, 1.4 / (1 + G.t / 45) / (1 + .6 * (nP() - 1)) / DF.spawn / (MOD === 'swarm' ? 1.5 : 1)); while (G.spawnT <= 0) { G.spawnT += iv; spawnAtGate(pickType()); }
     for (let i = 0; i < 4; i++) G.gfl[i] -= dt; trapsUpdate(dt); eventUpdate(dt);
     for (const q of G.portals) { q.t -= dt; if (q.t <= 0) { q.dead = true; if (G.enemies.length < maxE() + 40) { const e = makeEnemy(q.type, q.x, q.y); if (q.elite) mkElite(e); if (q.sent) e.sent = true; G.enemies.push(e); EV({ k: 'puff', x: R(q.x), y: R(q.y), c: '#b070ff', n: 6 }); } } } G.portals = G.portals.filter(q => !q.dead);
@@ -474,6 +488,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
       const tp = nearestPlayer(e.x, e.y); if (!tp) break;
       const dx = tp.x - e.x, dy = tp.y - e.y, d = Math.hypot(dx, dy) || 1; let sp = e.spd, vx = dx / d, vy = dy / d; if (e.slow > 0) { e.slow -= dt; sp *= e.boss ? .75 : .5; }
       if (e.boss) [vx, vy, sp] = bossAI(e, dx, dy, d, dt);
+      else if (e.mini) [vx, vy, sp] = miniAI(e, dx, dy, d, dt);
       else if (e.atk) { const mid = e.atk === 'mid', keep = mid ? 70 : 125, reach = mid ? 125 : 195;
         if (mid) { if (d < keep) sp *= .15; } else { if (d < keep - 20) { vx = -vx; vy = -vy; sp *= .8; } else if (d < keep + 30) { const px = -dy / d, py = dx / d, sd = Math.sin(e.ph) > 0 ? 1 : -1; vx = px * sd; vy = py * sd; sp *= .45; } }
         e.sht -= dt; if (e.tele > 0) { e.tele -= dt; sp *= .2; if (e.tele <= 0 && d < reach + 30 && G.eprojs.length < 140) { const a = Math.atan2(dy, dx); eShoot(e.x, e.y - 3, a, mid ? 88 : 108, e.dmg * (mid ? .6 : .7), e.pj, 3); if (e.elite) { eShoot(e.x, e.y - 3, a + .25, mid ? 88 : 108, e.dmg * .6, e.pj, 3); eShoot(e.x, e.y - 3, a - .25, mid ? 88 : 108, e.dmg * .6, e.pj, 3); } } }
@@ -511,6 +526,10 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
         else if (k.t === 'scroll') { teamXP(6 + G.lvl * 3); EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: '+XP', c: '#8ac0ff' }); SFX('heal', p.id); }
         else if (k.t === 'magnet') { for (const q of G.pickups) q.mag = true; EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: 'AIMANT', c: '#ff9a9a' }); SFX('heal', p.id); }
         else if (k.t === 'gold') { G.gold += k.v * DF.gold * (MOD === 'swarm' ? 1.5 : 1); SFX('gem'); }
+        else if (k.t === 'gift') { G.gifts++; const r = (Math.random() * 4) | 0; let txt;
+          if (r === 0) { heal(p, p.maxHp * .35); txt = 'CADEAU : SOINS !'; } else if (r === 1) { teamXP(10 + G.lvl * 4); txt = 'CADEAU : EXPÉRIENCE !'; } else if (r === 2) { G.gold += 6 * DF.gold; txt = 'CADEAU : OR !'; }
+          else { const b = BLESS[(Math.random() * BLESS.length) | 0]; G.bless = { k: b.id, t: 15 }; G.players.forEach(computeStats); txt = 'CADEAU : ' + b.name.toUpperCase() + ' !'; }
+          EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: txt, c: '#ff6a7a' }); SFX('level', p.id); }
         else if (k.t === 'chest') { for (const q of G.players) { if (!q.down) heal(q, q.maxHp * .25); q.pending++; } EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: G.players.length > 1 ? 'TRÉSOR POUR TOUS !' : 'TRÉSOR !', c: '#e8c547' }); } }
       else if (k.life !== undefined && (k.life -= dt) <= 0) k.dead = true; }
     G.pickups = G.pickups.filter(k => !k.dead);
@@ -526,11 +545,11 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
       return [p.id, HERO_IDS.indexOf(p.hero), R(p.x), R(p.y), p.face, Math.ceil(p.hp), Math.ceil(p.maxHp), p.lvl,
         (p.moving ? 1 : 0) | (p.inv > 0 ? 2 : 0) | (p.down ? 4 : 0) | (p.choices && !G.solo ? 8 : 0) | (p.critBuff > 0 ? 16 : 0) | (sh && sh.evo ? 32 : 0) | (p.dashT > 0 ? 64 : 0) | (p.afk ? 128 : 0),
         Math.round(p.rev * 10), sh && sh.pos ? sh.pos.flatMap(q => [R(q[0]), R(q[1])]) : 0, ws && ws.pos ? ws.pos.flatMap(q => [R(q[0]), R(q[1]), q[2] ? 1 : 0]) : 0, au && au.r ? R(au.r) : 0, p.name, p.weapons.frost && p.weapons.frost.evo ? R(p.weapons.frost.r || 0) : 0, p.skin]; });
-    const E = []; for (const e of G.enemies) { if (e.dead) continue; E.push(e.id, ETYPE_IDS.indexOf(e.type), R(e.x), R(e.y), (e.face < 0 ? 1 : 0) | (e.flash > 0 ? 2 : 0) | (e.tele > 0 ? 4 : 0) | (e.boss ? 8 : 0) | (e.elite ? 16 : 0)); } s.E = E;
+    const E = []; for (const e of G.enemies) { if (e.dead) continue; E.push(e.id, ETYPE_IDS.indexOf(e.type), R(e.x), R(e.y), (e.face < 0 ? 1 : 0) | (e.flash > 0 ? 2 : 0) | (e.tele > 0 || e.mtele > 0 ? 4 : 0) | (e.boss ? 8 : 0) | (e.elite ? 16 : 0) | (e.mini ? 32 : 0), e.elite || e.mini ? Math.max(1, Math.round(e.hp / e.maxHp * 100)) : 0); } s.E = E;
     const T = []; for (const tr of G.traps) T.push(TRAP_IDS.indexOf(tr.k), tr.x, tr.y, tr.k === 'spikes' ? tr.on : tr.k === 'grave' ? (tr.t < 1.5 ? 1 : 0) : tr.k === 'fire' || tr.k === 'icicle' ? (tr.t < 1.3 ? 1 : 0) : tr.k === 'frostvent' ? tr.on : 0); s.T = T;
     const ev = G.event; s.X = ev ? [EVENT_IDS.indexOf(ev.k), ev.x, ev.y, Math.round(clamp(ev.prog / ev.need, 0, 1) * 100), Math.ceil(ev.life), ev.price] : 0;
     s.bl = G.bless ? [BLESS.findIndex(b => b.id === G.bless.k), Math.ceil(G.bless.t)] : 0;
-    s.B = G.boss ? Math.max(0, Math.round(G.boss.hp / G.boss.maxHp * 100)) : -1; s.BN = G.boss ? G.boss.bi : -1;
+    s.B = G.boss ? Math.max(0, Math.round(G.boss.hp / G.boss.maxHp * 100)) : -1; s.BN = G.boss ? (G.boss.mini ? -1 : G.boss.bi) : -1; s.BMN = G.boss && G.boss.mini ? G.boss.name : 0; s.xm = G.xmas ? 1 : 0;
     const Wn = []; for (const w of G.warns) Wn.push(R(w.x), R(w.y), w.R, Math.round((1 - w.t / w.m) * 100)); s.W = Wn;
     const Q = []; for (const b of G.eprojs) Q.push(EPROJ_IDS.indexOf(b.img), R(b.x), R(b.y)); s.Q = Q;
     const Pr = []; for (const b of G.projs) Pr.push(PROJ_IDS.indexOf(b.img), R(b.x), R(b.y), Math.round(b.rot * 100)); s.R = Pr;
@@ -553,5 +572,5 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
   return { G, receive, report, addPlayer, removePlayer, setInput, reroll, dash, setAfk, emote, choose, update, snapshot, meState };
 }
 
-return { createGame, MODS, SKINS, dailyOf, trapState, DIFFS, TRAP_IDS, TRAP_INFO, EVENT_IDS, BLESS, SHOP, cleanMeta, MAPS, WORLDS, LAST_WAVE, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
+return { createGame, isXmas, MODS, SKINS, dailyOf, trapState, DIFFS, TRAP_IDS, TRAP_INFO, EVENT_IDS, BLESS, SHOP, cleanMeta, MAPS, WORLDS, LAST_WAVE, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
 });

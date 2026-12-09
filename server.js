@@ -110,7 +110,8 @@ function leave(c) {
 const gameOf = (room, c) => room && room.games ? room.games[room.vs ? c.team | 0 : 0] : null;
 function startGame(room) {
   if (room.vs) { const n0 = room.clients.filter(c => !c.team).length; if (!n0 || n0 === room.clients.length) { const h = room.clients.find(c => c.id === room.host); if (h) send(h.ws, { t: 'err', msg: 'Mode Versus : il faut au moins un joueur dans chaque équipe.' }); return; } }
-  room.games = room.vs ? [0, 1].map(() => Core.createGame(false, room.map, { diff: room.diff, vs: true })) : [Core.createGame(false, room.map, { diff: room.diff, inf: room.inf })];
+  const xmas = Core.isXmas(new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }));
+  room.games = room.vs ? [0, 1].map(() => Core.createGame(false, room.map, { diff: room.diff, vs: true, xmas })) : [Core.createGame(false, room.map, { diff: room.diff, inf: room.inf, xmas })];
   for (const c of room.clients) gameOf(room, c).addPlayer(c.id, c.name, c.hero, c.meta, c.skin);
   room.state = 'play'; room.paused = false; room.speed = 1; room.tick = 0;
   broadcast(room, { t: 'start' });
@@ -211,7 +212,7 @@ setInterval(() => {
           recordScore({ world: Core.WORLDS[G.wi].id, diff: G.diff, mode: G.inf ? 'inf' : G.players.length > 1 ? 'team' : 'solo', k: names.map(nameKey).sort().join('+'), name: names.join(' · ').slice(0, 80), heroes: G.players.map(p => p.hero).join(','), players: G.players.length, wave: Math.max(1, G.wave), kills: G.kills, time: Math.floor(G.t), win: !!G.win }); }
         const O = room.vs ? gs[1 - t].G : null;
         const msg = JSON.stringify({ t: 'over', vs: room.vs ? 1 : 0, team: t, vsWin: room.vs ? (winT === t ? 1 : 0) : 0, opp: O ? { wave: Math.max(1, O.wave), kills: O.kills, names: O.players.map(p => p.name) } : null,
-          diff: G.diff, inf: G.inf ? 1 : 0, gold: Math.floor(G.gold * (room.vs && winT === t ? 1.5 : 1)), win: G.win ? 1 : 0, world: Core.WORLDS[G.wi].name, zone: G.zone, time: Math.floor(G.t), wave: Math.max(1, G.wave), kills: G.kills, bosses: G.bossKills, elites: G.eliteKills, events: G.evUsed, players: G.players.map(p => ({ id: p.id, name: p.name, hero: p.hero, kills: p.kills, lvl: p.lvl, skin: p.skin, evos: Object.values(p.weapons).filter(w => w.evo).length, rep: g.report(p) })) });
+          diff: G.diff, inf: G.inf ? 1 : 0, gold: Math.floor(G.gold * (room.vs && winT === t ? 1.5 : 1)), win: G.win ? 1 : 0, world: Core.WORLDS[G.wi].name, zone: G.zone, time: Math.floor(G.t), wave: Math.max(1, G.wave), kills: G.kills, bosses: G.bossKills, elites: G.eliteKills, events: G.evUsed, gifts: G.gifts, players: G.players.map(p => ({ id: p.id, name: p.name, hero: p.hero, kills: p.kills, lvl: p.lvl, skin: p.skin, evos: Object.values(p.weapons).filter(w => w.evo).length, rep: g.report(p) })) });
         for (const c of room.clients) if (!room.vs || (c.team | 0) === t) send(c.ws, msg); });
       room.state = 'lobby'; room.games = null;
       for (const x of [...room.clients]) if (x.gone) { leave(x); if (wss.clientsInfo) wss.clientsInfo.delete(x); }
