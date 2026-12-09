@@ -259,14 +259,14 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
     for (let k = 0; k < 3 && n < G.dens; k++) { const a = rnd(TAU), d = rnd(250, 330), x = clamp(p0.x + Math.cos(a) * d, IN.x0 + 10, IN.x1 - 10), y = clamp(p0.y + Math.sin(a) * d * .8, IN.y0 + 10, IN.y1 - 10);
       if (G.players.some(p => Math.hypot(p.x - x, p.y - y) < 190)) continue; G.portals.push({ x, y, type: pickType(), t: .8, m: .8, elite: G.vt > 60 && Math.random() < .012 }); n++; } }
   function storyRespawn() { G.deaths++; const c = G.cp; G.enemies = G.enemies.filter(e => e.tag || e.boss || e.mini ? Math.hypot(e.x - c.x, e.y - c.y) > 260 || (e.boss || e.mini) : Math.hypot(e.x - c.x, e.y - c.y) > 300); G.eprojs = []; G.portals = [];
-    if (G.boss && !G.boss.dead) { G.boss.hp = G.boss.maxHp; } if (G.mini && !G.mini.dead) G.mini.hp = G.mini.maxHp;
+    for (const b of [G.boss, G.mini]) if (b && !b.dead) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * .25);
     for (const p of G.players) { p.down = false; p.hp = p.maxHp; p.inv = 3; p.x = c.x + rnd(-10, 10); p.y = c.y + rnd(-10, 10); p.rev = 0; }
     EV({ k: 'banner', a: 'TU TE RELÈVES…', b: 'Retour au dernier feu de camp' }); SFX('heal'); }
   // apparition commandée par l'histoire : { type, x, y, elite, mini, boss (id de BOSSES), tag, hp (multiplicateur) }
   function spawnQ(o) { let e;
     if (o.boss) { const bi = BOSSES.findIndex(b => b.id === o.boss), B = BOSSES[bi]; e = makeEnemy(B.id, o.x, o.y); e.boss = true; e.bi = bi; e.final = false; e.hp = e.maxHp = o.hpAbs ? o.hpAbs * DF.hp : B.hp * (B.final ? 2.2 : 1.3) * (1 + tS() / 300) * (o.hp || 1) * DF.hp;
       e.r = B.r; e.h = B.h; e.sc = B.sc; e.spd = B.spd; e.dmg = B.dmg * (1 + tS() / 400) * DF.dmg; e.xp = 0; e.kbRes = B.final ? 0 : .04; e.ct = 3; e.tele = 0; e.charge = 0; e.t2 = 5; e.tp = 0; e.split = 0; e.tier = Math.floor(tS() / 250); e.step = 0; e.burst = 0;
-      G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'BOSS', b: B.name + ' — ' + B.sub }); EV({ k: 'shake', v: 6 }); }
+      if (o.name) e.bname = o.name; G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'BOSS', b: o.name || (B.name + ' — ' + B.sub) }); EV({ k: 'shake', v: 6 }); }
     else if (o.mini) { e = makeEnemy(o.type, o.x, o.y); e.mini = true; e.hp = e.maxHp = o.hpAbs ? o.hpAbs * DF.hp : e.maxHp * (26 + tS() / 25) * (o.hp || 1); e.sc = 2.2; e.r *= 1.8; e.h *= 2.2; e.dmg *= 1.6; e.kbRes = .1; e.xp = 40; e.mt = 3; e.name = o.name || MININAME[o.type] || 'Capitaine';
       G.mini = e; if (!G.boss) G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'MINI-BOSS', b: e.name }); }
     else { e = makeEnemy(o.type, o.x, o.y); if (o.elite) mkElite(e); }
@@ -624,7 +624,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
     const T = []; for (const tr of G.traps) T.push(TRAP_IDS.indexOf(tr.k), tr.x, tr.y, tr.k === 'spikes' ? tr.on : tr.k === 'grave' ? (tr.t < 1.5 ? 1 : 0) : tr.k === 'fire' || tr.k === 'icicle' ? (tr.t < 1.3 ? 1 : 0) : tr.k === 'frostvent' ? tr.on : 0); s.T = T;
     const ev = G.event; s.X = ev ? [EVENT_IDS.indexOf(ev.k), ev.x, ev.y, Math.round(clamp(ev.prog / ev.need, 0, 1) * 100), Math.ceil(ev.life), ev.price] : 0;
     s.bl = G.bless ? [BLESS.findIndex(b => b.id === G.bless.k), Math.ceil(G.bless.t)] : 0;
-    s.B = G.boss ? Math.max(0, Math.round(G.boss.hp / G.boss.maxHp * 100)) : -1; s.BN = G.boss ? (G.boss.mini ? -1 : G.boss.bi) : -1; s.BMN = G.boss && G.boss.mini ? G.boss.name : 0; s.xm = G.xmas ? 1 : 0; s.A = G.allies.flatMap(a => [R(a.x), R(a.y), a.face, a.evo ? 1 : 0]); s.F = G.fires.flatMap(f => [R(f.x), R(f.y)]);
+    s.B = G.boss ? Math.max(0, Math.round(G.boss.hp / G.boss.maxHp * 100)) : -1; s.BN = G.boss ? (G.boss.mini ? -1 : G.boss.bi) : -1; s.BMN = G.boss ? (G.boss.mini ? G.boss.name : G.boss.bname || 0) : 0; s.BMI = G.boss && G.boss.mini ? 1 : 0; s.xm = G.xmas ? 1 : 0; s.A = G.allies.flatMap(a => [R(a.x), R(a.y), a.face, a.evo ? 1 : 0]); s.F = G.fires.flatMap(f => [R(f.x), R(f.y)]);
     const Wn = []; for (const w of G.warns) Wn.push(R(w.x), R(w.y), w.R, Math.round((1 - w.t / w.m) * 100)); s.W = Wn;
     const Q = []; for (const b of G.eprojs) Q.push(EPROJ_IDS.indexOf(b.img), R(b.x), R(b.y)); s.Q = Q;
     const Pr = []; for (const b of G.projs) Pr.push(PROJ_IDS.indexOf(b.img), R(b.x), R(b.y), Math.round(b.rot * 100)); s.R = Pr;
