@@ -149,7 +149,7 @@ wss.on('connection', ws => {
         send(ws, { t: 'you', id: c.id }); broadcast(r, lobbyMsg(r));
         break;
       }
-      case 'hero': if (room && room.state === 'lobby') { c.hero = cleanHero(m.hero); if (m.skin !== undefined) c.skin = cleanSkin(m.skin); broadcast(room, lobbyMsg(room)); } break;
+      case 'hero': if (room && room.state === 'lobby') { c.hero = cleanHero(m.hero); if (m.skin !== undefined) c.skin = cleanSkin(m.skin); if (m.mast !== undefined && c.meta) c.meta.mast = Math.max(1, Math.min(10, m.mast | 0)); broadcast(room, lobbyMsg(room)); } break;
       case 'map': if (room && room.host === c.id && room.state === 'lobby') { room.map = cleanMap(m.m); if (m.diff !== undefined) room.diff = cleanDiff(m.diff); if (m.inf !== undefined) room.inf = !!m.inf;
         if (m.vs !== undefined && !!m.vs !== !!room.vs) { room.vs = !!m.vs; if (room.vs) { room.inf = false; room.clients.forEach((x, i) => { x.team = i % 2; }); } } broadcast(room, lobbyMsg(room)); } break;
       case 'team': if (room && room.state === 'lobby' && room.vs) { c.team = m.v ? 1 : 0; broadcast(room, lobbyMsg(room)); } break;

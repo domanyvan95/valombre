@@ -65,7 +65,11 @@ const SHOP = {
   reroll: { name: 'Relance', d: '+1 relance des choix par partie', max: 3, cost: [120, 240, 400] },
   revive: { name: 'Seconde chance', d: 'Te relever seul une fois par partie', max: 1, cost: [600] },
 };
-function cleanMeta(m) { const o = {}; for (const k in SHOP) { const v = Math.floor(+(m && m[k]) || 0); o[k] = Math.max(0, Math.min(SHOP[k].max, v)); } return o; }
+function cleanMeta(m) { const o = {}; for (const k in SHOP) { const v = Math.floor(+(m && m[k]) || 0); o[k] = Math.max(0, Math.min(SHOP[k].max, v)); } o.mast = Math.max(1, Math.min(10, Math.floor(+(m && m.mast) || 1))); return o; }
+// Maîtrise des héros : XP cumulée par héros -> niveau 1 à 10, avec bonus
+const MAST_XP = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200];
+const mastLevel = xp => { let l = 1; for (let i = 1; i < MAST_XP.length; i++) if (xp >= MAST_XP[i]) l = i + 1; return l; };
+const MAST_BONUS = [[2, '+3 % de dégâts'], [3, '+10 PV max'], [4, '+3 % de vitesse'], [5, '+5 % de portée'], [6, '+3 % de dégâts'], [7, '+10 PV max'], [8, "+5 % d'expérience"], [9, '+4 % de dégâts'], [10, 'Titre « Maître » et +1 relance']];
 const PASSIVES = {
   coeur: { name: 'Cœur de chêne', d: '+20 PV max et soigne 20 PV.' },
   force: { name: 'Pierre de force', d: '+10 % de dégâts.' },
@@ -186,7 +190,7 @@ const xpMul = lvl => 1 / (1 + .08 * (lvl - 1));
 
 function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.some(m => m.id === opts.mod) ? opts.mod : null; const DF = DIFFS[Math.max(0, Math.min(2, opts.diff | 0))];
   const WI = worldOf(worldId), WORLD = WORLDS[WI]; let MI = WORLD.zones[0], MAP = MAPS[MI];
-  const G = { solo, allies: [], fires: [], xmas: !!opts.xmas, gifts: 0, mini: null, miniCount: 0, vs: !!opts.vs, sendOut: 0, sentTotal: 0, recv: 0, mod: MOD, bossKills: 0, eliteKills: 0, evUsed: 0, diff: DF.id, inf: !!opts.inf, gold: 0, traps: [], event: null, bless: null, lastEv: null, world: WORLD.id, wi: WI, zone: 0, zoneStart: 0, transT: 0, gateBoss: null, finalBoss: null, win: false, warns: [], map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
+  const G = { solo, nDie: 0, allies: [], fires: [], xmas: !!opts.xmas, gifts: 0, mini: null, miniCount: 0, vs: !!opts.vs, sendOut: 0, sentTotal: 0, recv: 0, mod: MOD, bossKills: 0, eliteKills: 0, evUsed: 0, diff: DF.id, inf: !!opts.inf, gold: 0, traps: [], event: null, bless: null, lastEv: null, world: WORLD.id, wi: WI, zone: 0, zoneStart: 0, transT: 0, gateBoss: null, finalBoss: null, win: false, warns: [], map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
   let sfxSeen = new Set(), curW = null;
   const EV = o => { if (o.k === 'num') { if (G.nNum >= 60) return; G.nNum++; } if (G.ev.length < 500) G.ev.push(o); };
   const SFX = (s, p) => { const k = s + (p == null ? '' : ':' + p); if (sfxSeen.has(k)) return; sfxSeen.add(k); EV({ k: 'sfx', s, p }); };
@@ -205,7 +209,8 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
   function computeStats(p) { const P = p.passives, n = k => P[k] || 0, H = p.H;
     p.maxHp = H.hp + 20 * n('coeur'); p.dmgMul = H.dmg * (1 + .1 * n('force')); p.speed = H.speed * (1 + .08 * n('bottes')); p.cdMul = Math.pow(.93, n('sablier'));
     p.magnet = 40 * (1 + .35 * n('aimant')); p.critBase = .05 + .04 * n('trefle'); p.armor = H.armor + n('armure'); p.regen = .4 * n('regen'); p.area = 1 + .1 * n('zone'); p.range = H.range * (1 + .06 * n('zone'));
-    const M = p.meta || {}; p.maxHp += 10 * (M.hp || 0); p.dmgMul *= 1 + .05 * (M.dmg || 0); p.speed *= 1 + .03 * (M.spd || 0); p.regen += .15 * (M.regen || 0);
+    const M = p.meta || {}, ML = M.mast || 1; if (ML >= 2) p.dmgMul *= 1.03; if (ML >= 3) p.maxHp += 10; if (ML >= 4) p.speed *= 1.03; if (ML >= 5) p.range *= 1.05; if (ML >= 6) p.dmgMul *= 1.03; if (ML >= 7) p.maxHp += 10; if (ML >= 9) p.dmgMul *= 1.04;
+    p.maxHp += 10 * (M.hp || 0); p.dmgMul *= 1 + .05 * (M.dmg || 0); p.speed *= 1 + .03 * (M.spd || 0); p.regen += .15 * (M.regen || 0);
     p.magnet *= 1 + .15 * (M.magnet || 0); p.critBase += .02 * (M.crit || 0); p.armor += M.armor || 0;
     const RL = p.relics || []; if (RL.includes('dragon')) p.maxHp += 30; if (RL.includes('skull')) { p.maxHp = Math.round(p.maxHp * .85); p.dmgMul *= 1.25; }
     if (RL.includes('rune')) p.magnet *= 2; if (RL.includes('eye')) p.range *= 1.15; p.dashMax = RL.includes('hourglass') ? 1.32 : 2.2;
@@ -215,7 +220,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
   function addPlayer(id, name, heroId, meta, skin) { const H = HEROES.find(h => h.id === heroId) || HEROES[0], sp = SPAWN[G.players.length % 4];
     const p = { id, name: String(name || 'Joueur').slice(0, 14), H, hero: H.id, x: sp[0], y: sp[1], hp: 1, lvl: G.lvl, pending: 0, choices: null, chooseT: 0, weapons: {}, passives: {},
       dir: { x: 1, y: 0 }, face: 1, inv: 0, critBuff: 0, hits: 0, tempW: [], moving: false, evoDone: false, mx: 0, my: 0, dashCd: 0, dashT: 0, ddx: 0, ddy: 0, ivx: 0, ivy: 0, sm: 1, ice: false, afk: false, down: false, rev: 0, kills: 0, relics: [], dmgBy: {}, dmg: 0, taken: 0, healed: 0, revs: 0, skin: Math.max(0, Math.min(SKINS.length - 1, skin | 0)), meta: cleanMeta(meta) };
-    p.rerolls = p.meta.reroll; p.revives = p.meta.revive;
+    p.rerolls = p.meta.reroll + (p.meta.mast >= 10 ? 1 : 0); p.revives = p.meta.revive;
     computeStats(p); p.hp = p.maxHp; p.weapons[H.weapon] = { lvl: 1, t: 0 };
     if (MOD === 'arsenal') { const o = Object.keys(WEAPONS).filter(k => k !== H.weapon).sort(() => Math.random() - .5).slice(0, 2); for (const k of o) p.weapons[k] = { lvl: 1, t: 0 }; }
     G.players.push(p); return p; }
@@ -229,7 +234,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
   function setInput(id, mx, my) { const p = find(id); if (!p) return; mx = +mx || 0; my = +my || 0; const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; } p.mx = mx; p.my = my; }
   function heal(p, n, quiet) { const b = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); if (!quiet && p.hp > b) { EV({ k: 'num', x: R(p.x), y: R(p.y - 14), v: R(p.hp - b), c: 3 }); SFX('heal', p.id); } }
   // XP commune à toute l'équipe : un seul niveau, chaque montée de niveau donne un choix à chaque joueur
-  function teamXP(v) { const xb = G.players.length ? 1 + .05 * G.players.reduce((a, q) => a + (q.meta.xp || 0), 0) / G.players.length : 1; G.xp += v * xb * xpMul(G.lvl); while (G.xp >= G.xpNext) { G.xp -= G.xpNext; G.lvl++; G.xpNext = xpFor(G.lvl); for (const q of G.players) { q.lvl = G.lvl; q.pending++; } } }
+  function teamXP(v) { const xb = G.players.length ? 1 + .05 * G.players.reduce((a, q) => a + (q.meta.xp || 0) + ((q.meta.mast || 1) >= 8 ? 1 : 0), 0) / G.players.length : 1; G.xp += v * xb * xpMul(G.lvl); while (G.xp >= G.xpNext) { G.xp -= G.xpNext; G.lvl++; G.xpNext = xpFor(G.lvl); for (const q of G.players) { q.lvl = G.lvl; q.pending++; } } }
   function hurtPlayer(p, d) { if (p.inv > 0 || p.down || p.afk || p.dashT > 0 || (p.choices && !G.solo)) return;
     if (p.hero === 'kaia' && Math.random() < .15) { p.inv = .3; p.critBuff = 1.5; EV({ k: 'text', x: R(p.x), y: R(p.y - 16), s: 'ESQUIVE', c: '#c894f0' }); SFX('dodge', p.id); return; }
     if (p.hero === 'brakk') { d *= .8; if (++p.hits >= 6) { p.hits = 0; shockwave(p); } }
@@ -364,7 +369,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     const d = base * p.dmgMul * (.9 + Math.random() * .2) * (crit ? 2 : 1) * (p.hero === 'ysolde' && e.slow > 0 ? 1.25 : 1) * (p.hero === 'hrolf' ? 1 + .8 * (1 - p.hp / p.maxHp) : 1) * (p.hero === 'malric' ? 1 + .03 * G.allies.filter(a => a.owner === p).length : 1); { const eff = Math.min(d, Math.max(0, e.hp)), k = curW || 'other'; p.dmgBy[k] = (p.dmgBy[k] || 0) + eff; p.dmg += eff; } e.hp -= d; e.flash = .08; if (p.hero === 'hrolf' && p.hp < p.maxHp * .3) p.hp = Math.min(p.maxHp, p.hp + d * .03);
     if (o.kb) { const fx0 = o.fx ?? p.x, fy0 = o.fy ?? p.y; const dx = e.x - fx0, dy = e.y - fy0, l = Math.hypot(dx, dy) || 1; e.kbx += dx / l * o.kb * e.kbRes; e.kby += dy / l * o.kb * e.kbRes; }
     EV({ k: 'num', x: R(e.x), y: R(e.y - e.h * e.sc / 2), v: R(d), c: crit ? 1 : 0 }); SFX('hit'); if (e.hp <= 0) kill(e, p); }
-  function kill(e, p) { e.dead = true; G.kills++; p.kills++; EV({ k: 'puff', x: R(e.x), y: R(e.y), c: e.col, n: e.boss ? 40 : 7 });
+  function kill(e, p) { e.dead = true; G.kills++; p.kills++; if (G.nDie < 25) { G.nDie++; EV({ k: 'die', x: R(e.x), y: R(e.y), t: ETYPE_IDS.indexOf(e.type), f: e.face, s: e.boss ? 0 : e.mini ? 2.2 : e.elite ? 1.5 : 1 }); } EV({ k: 'puff', x: R(e.x), y: R(e.y), c: e.col, n: e.boss ? 40 : 7 });
     const xp = e.boss ? 100 : e.xp; teamXP(xp); EV({ k: 'xp', x: R(e.x), y: R(e.y), n: Math.min(6, 1 + xp) }); SFX('gem');
     if (e.final) G.finalBoss = null;
     if (e.final && !G.inf) { G.boss = null; G.win = true; G.over = true; SFX('level'); EV({ k: 'shake', v: 12 }); EV({ k: 'banner', a: 'VICTOIRE !', b: WORLD.name + ' terminé !' }); return; }
@@ -579,7 +584,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     s.P = G.players.map(p => { const sh = p.weapons.shield, ws = p.weapons.wisp, au = p.weapons.aura;
       return [p.id, HERO_IDS.indexOf(p.hero), R(p.x), R(p.y), p.face, Math.ceil(p.hp), Math.ceil(p.maxHp), p.lvl,
         (p.moving ? 1 : 0) | (p.inv > 0 ? 2 : 0) | (p.down ? 4 : 0) | (p.choices && !G.solo ? 8 : 0) | (p.critBuff > 0 ? 16 : 0) | (sh && sh.evo ? 32 : 0) | (p.dashT > 0 ? 64 : 0) | (p.afk ? 128 : 0),
-        Math.round(p.rev * 10), sh && sh.pos ? sh.pos.flatMap(q => [R(q[0]), R(q[1])]) : 0, ws && ws.pos ? ws.pos.flatMap(q => [R(q[0]), R(q[1]), q[2] ? 1 : 0]) : 0, au && au.r ? R(au.r) : 0, p.name, p.weapons.frost && p.weapons.frost.evo ? R(p.weapons.frost.r || 0) : 0, p.skin]; });
+        Math.round(p.rev * 10), sh && sh.pos ? sh.pos.flatMap(q => [R(q[0]), R(q[1])]) : 0, ws && ws.pos ? ws.pos.flatMap(q => [R(q[0]), R(q[1]), q[2] ? 1 : 0]) : 0, au && au.r ? R(au.r) : 0, p.name, p.weapons.frost && p.weapons.frost.evo ? R(p.weapons.frost.r || 0) : 0, p.skin, p.meta.mast || 1]; });
     const E = []; for (const e of G.enemies) { if (e.dead) continue; E.push(e.id, ETYPE_IDS.indexOf(e.type), R(e.x), R(e.y), (e.face < 0 ? 1 : 0) | (e.flash > 0 ? 2 : 0) | (e.tele > 0 || e.mtele > 0 ? 4 : 0) | (e.boss ? 8 : 0) | (e.elite ? 16 : 0) | (e.mini ? 32 : 0), e.elite || e.mini ? Math.max(1, Math.round(e.hp / e.maxHp * 100)) : 0); } s.E = E;
     const T = []; for (const tr of G.traps) T.push(TRAP_IDS.indexOf(tr.k), tr.x, tr.y, tr.k === 'spikes' ? tr.on : tr.k === 'grave' ? (tr.t < 1.5 ? 1 : 0) : tr.k === 'fire' || tr.k === 'icicle' ? (tr.t < 1.3 ? 1 : 0) : tr.k === 'frostvent' ? tr.on : 0); s.T = T;
     const ev = G.event; s.X = ev ? [EVENT_IDS.indexOf(ev.k), ev.x, ev.y, Math.round(clamp(ev.prog / ev.need, 0, 1) * 100), Math.ceil(ev.life), ev.price] : 0;
@@ -590,7 +595,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     const Pr = []; for (const b of G.projs) Pr.push(PROJ_IDS.indexOf(b.img), R(b.x), R(b.y), Math.round(b.rot * 100)); s.R = Pr;
     const K = []; for (const k of G.pickups) K.push(PICK_IDS.indexOf(k.t), R(k.x), R(k.y), k.life !== undefined && k.life < 4 ? 1 : 0); s.K = K;
     const O = []; for (const q of G.portals) O.push(R(q.x), R(q.y), Math.round((1 - Math.max(0, q.t) / q.m) * 100)); s.O = O;
-    s.V = G.ev; G.ev = []; G.nNum = 0; return s;
+    s.V = G.ev; G.ev = []; G.nNum = 0; G.nDie = 0; return s;
   }
   // mode versus : l'équipe adverse nous envoie des monstres
   function receive(n) { n = Math.max(1, Math.min(6, n | 0)); G.recv += n; let tries = 0, made = 0; const t = pickType();
@@ -607,5 +612,5 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
   return { G, receive, report, addPlayer, removePlayer, setInput, reroll, dash, setAfk, emote, choose, update, snapshot, meState };
 }
 
-return { createGame, RELICS, isXmas, MODS, SKINS, dailyOf, trapState, DIFFS, TRAP_IDS, TRAP_INFO, EVENT_IDS, BLESS, SHOP, cleanMeta, MAPS, WORLDS, LAST_WAVE, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
+return { createGame, MAST_XP, mastLevel, MAST_BONUS, RELICS, isXmas, MODS, SKINS, dailyOf, trapState, DIFFS, TRAP_IDS, TRAP_INFO, EVENT_IDS, BLESS, SHOP, cleanMeta, MAPS, WORLDS, LAST_WAVE, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
 });
