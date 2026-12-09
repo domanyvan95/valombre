@@ -283,7 +283,7 @@ table.res img{width:24px;height:24px;image-rendering:pixelated;vertical-align:mi
     <h1 class="title px">VALOMBRE</h1>
     <p class="xmasn" id="xmasN"></p>
     <div class="pbar">
-      <span class="pchip">👤 <b class="px" id="whoName">—</b><button class="lnk" id="bRename" title="Changer de pseudo">✏️</button></span>
+      <span class="pchip">👤 <b class="px" id="whoName">—</b></span>
       <span class="pchip gold">🪙 <b class="px" id="whoGold">0</b></span>
       <button class="ibtn" id="bFriends">👥 Amis</button><button class="ibtn" id="bOpts">⚙️ Options</button>
     </div>
@@ -326,7 +326,7 @@ table.res img{width:24px;height:24px;image-rendering:pixelated;vertical-align:mi
 <div id="namegate" class="screen dim hidden">
   <div class="wrap lvwrap" style="max-width:560px">
     <h2 class="px">CHOISIS TON PSEUDO</h2>
-    <p class="wait">C'est le nom que les autres joueurs verront. Il est unique : personne d'autre ne peut prendre le même.</p>
+    <p class="wait">C'est le nom que les autres joueurs verront. Il est unique : personne d'autre ne peut prendre le même. <b style="color:var(--gold)">Attention, il est définitif : tu ne pourras plus le changer.</b></p>
     <div class="who" style="margin-top:14px"><input id="ngName" class="tx" maxlength="14" autocomplete="off" placeholder="Ton pseudo" aria-label="Ton pseudo"></div>
     <button class="btn gold" id="bNgOk">Valider</button><button class="btn hidden" id="bNgCancel">Annuler</button>
     <p class="err" id="ngErr"></p>
@@ -1676,7 +1676,7 @@ function submitName(){const n=$('ngName').value.replace(/\s+/g,' ').trim();if(!N
  $('ngErr').textContent='Vérification…';connect(()=>wsSend({t:'claim',name:n,token}));}
 $('bNgOk').onclick=submitName;$('ngName').addEventListener('keydown',e=>{if(e.key==='Enter')submitName();});
 $('bNgCancel').onclick=()=>{$('namegate').classList.add('hidden');$('menu').classList.remove('hidden');};
-$('bRename').onclick=()=>openNameGate('');
+
 /* ---------- cartes ---------- */
 const worldIdx=id=>{const i=VC.WORLDS.findIndex(w=>w.id===id);return i<0?(id==='cendre'?1:0):i;};
 function menuMi(){const w=VC.WORLDS[worldIdx(state==='lobby'&&lobby?lobby.map:mapSel)];return w.zones[0];}
@@ -1707,7 +1707,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.12',VDATE='9 déc. 2026',VNOTE='menu épuré';
+const VERSION='3.13',VDATE='9 déc. 2026',VNOTE='menu épuré';
 $('ver').textContent='VERSION '+VERSION;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);

@@ -50,10 +50,13 @@ function send(ws, o) { if (ws.readyState === 1) ws.send(typeof o === 'string' ? 
 // Gardé en mémoire tant que le serveur tourne (remis à zéro quand Render le redémarre).
 const NAMES = new Map(), DISP = new Map(), ONLINE = new Map(); // ONLINE : clé du pseudo -> connexions ouvertes
 const nameKey = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+function keyOfToken(t) { for (const [kk, tt] of NAMES) if (tt === t) return kk; return null; }
 function claimName(c, rawName, rawToken) {
   const name = String(rawName || '').replace(/\s+/g, ' ').trim(), token = String(rawToken || '');
   if (!/^[\p{L}\p{N} _-]{3,14}$/u.test(name)) return 'Ton pseudo doit faire 3 à 14 caractères (lettres, chiffres, espace, - ou _).';
   if (!/^[a-z0-9]{12,40}$/.test(token)) return 'Recharge la page puis réessaie.';
+  // Pseudo définitif : un joueur qui a déjà un pseudo le garde (on ignore le nouveau nom demandé)
+  const own = keyOfToken(token); if (own && own !== nameKey(name)) return claimName(c, DISP.get(own) || own, token);
   const k = nameKey(name), owner = NAMES.get(k);
   if (owner && owner !== token) return 'Le pseudo « ' + name + ' » est déjà pris. Choisis-en un autre.';
   for (const [kk, tt] of NAMES) if (tt === token && kk !== k) { NAMES.delete(kk); DISP.delete(kk); store.rename(kk, k).catch(e => console.error('rename', e.message)); }
@@ -107,7 +110,7 @@ function apiScore(req, res) {
     const name = String(m.name || '').replace(/\s+/g, ' ').trim(), token = String(m.token || ''), k = nameKey(name);
     if (!/^[\p{L}\p{N} _-]{3,14}$/u.test(name) || !/^[a-z0-9]{12,40}$/.test(token)) { json(res, 400, { err: 'Pseudo invalide' }); return; }
     const owner = NAMES.get(k); if (owner && owner !== token) { json(res, 403, { err: 'Pseudo d\'un autre joueur' }); return; }
-    if (!owner) claimName({}, name, token);
+    if (!owner) { const own = keyOfToken(token); if (own) { json(res, 403, { err: 'Pseudo définitif : ' + (DISP.get(own) || own) }); return; } claimName({}, name, token); }
     const parisDay = off => new Date(Date.now() - off * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
     const daily = typeof m.daily === 'string' && (m.daily === parisDay(0) || m.daily === parisDay(1)) ? m.daily : null;
     const world = Core.WORLDS.some(w => w.id === m.world) ? m.world : null, wave = m.wave | 0, kills = m.kills | 0, time = m.time | 0, inf = !!m.inf, win = !!m.win && !inf, diff = cleanDiff(m.diff);
