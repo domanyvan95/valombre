@@ -1528,9 +1528,9 @@ function storyStart(h,restart){const si=STORIES.findIndex(s=>s.hero===h),SD=STOR
  STORY_ON=true;loadChapter(SD,rec.ch,rec.q>0||!!rec.st);}
 function loadChapter(SD,ci,resumed){const C=SD.chapters[ci],rec=storyRec(SD.hero);savePrefs();mode='solo';resetView();
  const RG=buildRegion(C),cp=rec.cp&&resumed?rec.cp:{x:C.start[0],y:C.start[1]};
- SS.pk=0;game=VC.createGame(true,'w1',{story:{w:C.w,h:C.h,x:cp.x,y:cp.y,vt:C.vt[0],dens:C.dens[0],mi:VC.MAPS.findIndex(m=>m.id===C.biome)},xmas:XMAS_ON});myId=1;
+ game=VC.createGame(true,'w1',{story:{w:C.w,h:C.h,x:cp.x,y:cp.y,vt:C.vt[0],dens:C.dens[0],mi:VC.MAPS.findIndex(m=>m.id===C.biome)},xmas:XMAS_ON});myId=1;
  const p=game.addPlayer(1,myName(),SD.hero,metaFor(SD.hero),META.skin);if(rec.st)game.storyRestore(1,rec.st);p.x=cp.x;p.y=cp.y;
- SS={SD,hero:SD.hero,ci,C,RG,qi:resumed?rec.q:0,rt:null,cred:0,lit:resumed?(rec.lit||[0]):[0],t0:performance.now()};
+ SS={SD,hero:SD.hero,ci,C,RG,qi:resumed?rec.q:0,rt:null,cred:0,pk:p.kills|0,lit:resumed?(rec.lit||[0]):[0],t0:performance.now()};
  state='play';hideAll();$('hud').classList.remove('hidden');$('team').innerHTML='';$('roomtag').textContent='';$('paused').classList.add('hidden');applySnap(game.snapshot(),game.meState(1));
  const go=()=>{startQuest();banner('CHAPITRE '+(ci+1)+'/'+SD.chapters.length,C.title);};
  if(resumed)go();else{pausedLocal=true;playScene(C.intro,()=>{pausedLocal=false;go();});}}
@@ -1737,7 +1737,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.16',VDATE='9 déc. 2026',VNOTE='menu épuré';
+const VERSION='3.17',VDATE='9 déc. 2026',VNOTE='menu épuré';
 $('ver').textContent='VERSION '+VERSION;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);
