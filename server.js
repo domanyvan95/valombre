@@ -178,6 +178,7 @@ wss.on('connection', ws => {
       case 'speed': if (room && room.host === c.id && SPEEDS.includes(m.v)) room.speed = m.v; break;
       case 'pause': if (room && room.host === c.id && room.state === 'play') room.paused = !!m.v; break;
       case 'dash': if (gameOf(room, c)) gameOf(room, c).dash(c.id); break;
+      case 'skill': if (gameOf(room, c)) gameOf(room, c).skill(c.id); break;
       case 'emote': if (gameOf(room, c)) gameOf(room, c).emote(c.id, m.i | 0); break;
       case 'list': send(ws, { t: 'rooms', rooms: [...rooms.values()].filter(r => r.state === 'lobby' && r.clients.length < MAX_PLAYERS && !r.priv).slice(0, 12).map(r => { const h = r.clients.find(x => x.id === r.host); return { code: r.code, host: h ? h.name : '?', world: r.map, diff: r.diff, inf: r.inf ? 1 : 0, vs: r.vs ? 1 : 0, n: r.clients.length }; }) }); break;
       case 'resume': {
