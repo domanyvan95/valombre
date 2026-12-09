@@ -1737,18 +1737,25 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.15',VDATE='9 déc. 2026',VNOTE='menu épuré';
+const VERSION='3.16',VDATE='9 déc. 2026',VNOTE='menu épuré';
 $('ver').textContent='VERSION '+VERSION;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);
 requestAnimationFrame(loop);
+// accès pour les petits scripts de fin de page (rotation, mise à jour)
+window.VG={get state(){return state;},VERSION,srvMsg,openPause,isPaused:()=>!$('pause').classList.contains('hidden')};
 }
 </script>
 <script>(function(){const mq=matchMedia('(orientation:portrait) and (pointer:coarse) and (max-width:900px)');
  const fs=()=>{const d=document.documentElement,r=d.requestFullscreen||d.webkitRequestFullscreen;try{const p=r&&r.call(d);Promise.resolve(p).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(e){}};
  document.getElementById('bRotFs').addEventListener('click',fs);
- const chk=()=>{if(mq.matches&&typeof state!=='undefined'&&state==='play'&&typeof openPause==='function'&&$('pause').classList.contains('hidden'))openPause();};
+ const chk=()=>{const V=window.VG;if(mq.matches&&V&&V.state==='play'&&!V.isPaused())V.openPause();};
  (mq.addEventListener?mq.addEventListener('change',chk):mq.addListener(chk));})();</script>
+<script>/* mise à jour automatique : si le serveur a une version plus récente, le jeu se recharge (au menu seulement) */
+async function updNow(v){try{if(sessionStorage.getItem('valombre_upd')===v)return;sessionStorage.setItem('valombre_upd',v);}catch(e){}VG.srvMsg('⬆️ Nouvelle version '+v+' : mise à jour du jeu…',0,'upd');try{if(navigator.serviceWorker)for(const g of await navigator.serviceWorker.getRegistrations())await g.update().catch(()=>{});if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch(e){}setTimeout(()=>location.reload(),700);}
+async function checkUpdate(){if(location.protocol==='file:')return;try{const d=await(await fetch('/api/version',{cache:'no-store'})).json();if(d.v&&d.v!=='?'&&d.v!==VG.VERSION){if(VG.state==='menu')updNow(d.v);else checkUpdate.pending=d.v;}}catch(e){}}
+setTimeout(checkUpdate,2500);setInterval(()=>{if(!document.hidden)checkUpdate();},4*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
+setInterval(()=>{if(checkUpdate.pending&&VG.state==='menu')updNow(checkUpdate.pending);},3000);</script>
 <script>if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});</script>
 </body>
 </html>

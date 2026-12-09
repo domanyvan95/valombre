@@ -10,6 +10,8 @@ let store = makeStore();
 
 const PORT = process.env.PORT || 3000;
 const PUB = __dirname;
+// Version du jeu (lue dans index.html) : les clients la comparent à la leur pour se mettre à jour tout seuls
+const GAME_VERSION = (() => { try { const m = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').match(/const VERSION='([^']+)'/); return m ? m[1] : '?'; } catch (e) { return '?'; } })();
 const PUBLIC_FILES = new Set(['/index.html', '/core.js', '/story.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable.png', '/sw.js']);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const SPEEDS = [1, 1.5, 2, 3];
@@ -19,6 +21,7 @@ const server = http.createServer((req, res) => {
   let u = '/';
   try { u = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { /* url invalide */ }
   if (u === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); return; }
+  if (u === '/api/version') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ v: GAME_VERSION })); return; }
   if (u === '/api/top') { apiTop(req, res); return; }
   if (u === '/api/score' && req.method === 'POST') { apiScore(req, res); return; }
   if (u === '/api/save' && req.method === 'POST') { apiSave(req, res); return; }
