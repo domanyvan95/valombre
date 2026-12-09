@@ -10,7 +10,7 @@ let store = makeStore();
 
 const PORT = process.env.PORT || 3000;
 const PUB = __dirname;
-const PUBLIC_FILES = new Set(['/index.html', '/core.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable.png']);
+const PUBLIC_FILES = new Set(['/index.html', '/core.js', '/story.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable.png']);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const SPEEDS = [1, 1.5, 2, 3];
 const MAX_PLAYERS = 4;

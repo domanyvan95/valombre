@@ -5,7 +5,7 @@ const TAU = Math.PI * 2;
 const rnd = (a, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const R = Math.round;
-const AW = 480, AH = 272, IN = { x0: 16, x1: 464, y0: 32, y1: 256 };
+const AW = 480, AH = 272, IN = { x0: 16, x1: 464, y0: 32, y1: 256 }, IN0 = Object.assign({}, IN);
 
 const HEROES = [
   { id: 'brakk', name: 'Brakk', title: 'Le Rempart', role: 'Tank · corps à corps', color: '#ff7a62', hp: 150, speed: 54, dmg: 1, armor: 2, weapon: 'shield', range: 85, stars: { PV: 5, Vitesse: 2, 'Dégâts': 3, 'Portée': 1 },
@@ -169,7 +169,7 @@ function dailyOf(date) { let h = 2166136261; for (const ch of 'valombre' + date)
 const worldOf = id => { const i = WORLDS.findIndex(w => w.id === id); if (i >= 0) return i; if (id === 'cendre') return 1; return 0; };
 const EPROJ_IDS = ['orb', 'fire', 'rock', 'shard', 'bone', 'spit', 'snow'];
 const PROJ_IDS = ['dagger', 'arrow', 'bolt', 'fire', 'axe', 'ice', 'bomb', 'boomer'];
-const PICK_IDS = ['chest', 'food', 'magnet', 'heart', 'scroll', 'gold', 'gift'];
+const PICK_IDS = ['chest', 'food', 'magnet', 'heart', 'scroll', 'gold', 'gift', 'qitem'];
 // Événement de Noël : du 1er décembre au 6 janvier (date AAAA-MM-JJ)
 const isXmas = d => { const m = +d.slice(5, 7), j = +d.slice(8, 10); return m === 12 || (m === 1 && j <= 6); };
 const MININAME = { skel: 'Ossyrion, le Squelette chef', spider: 'Tisseuse, la Mère des araignées', zombie: 'Gargouillard, le Zombie géant', wraith: 'Hurlevent, le Spectre ancien', magma: 'Brasier, le Cœur de magma', knight: 'Sire Noirval, le Chevalier noir', icewolf: 'Crocs-Blancs, le Loup alpha', frostbat: 'Givrelle, la Reine des chauves-souris', iceknight: 'Sire Glacior, le Chevalier de glace' };
@@ -188,9 +188,9 @@ const SPAWN = [[240, 150], [214, 150], [266, 150], [240, 178]];
 const xpFor = l => Math.floor(3 + l * 3 + Math.pow(l, 1.5) * .5);
 const xpMul = lvl => 1 / (1 + .08 * (lvl - 1));
 
-function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.some(m => m.id === opts.mod) ? opts.mod : null; const DF = DIFFS[Math.max(0, Math.min(2, opts.diff | 0))];
-  const WI = worldOf(worldId), WORLD = WORLDS[WI]; let MI = WORLD.zones[0], MAP = MAPS[MI];
-  const G = { solo, nDie: 0, allies: [], fires: [], xmas: !!opts.xmas, gifts: 0, mini: null, miniCount: 0, vs: !!opts.vs, sendOut: 0, sentTotal: 0, recv: 0, mod: MOD, bossKills: 0, eliteKills: 0, evUsed: 0, diff: DF.id, inf: !!opts.inf, gold: 0, traps: [], event: null, bless: null, lastEv: null, world: WORLD.id, wi: WI, zone: 0, zoneStart: 0, transT: 0, gateBoss: null, finalBoss: null, win: false, warns: [], map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
+function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.story || null; Object.assign(IN, ST ? { x0: 16, y0: 16, x1: ST.w - 16, y1: ST.h - 16 } : IN0); const MOD = MODS.some(m => m.id === opts.mod) ? opts.mod : null; const DF = DIFFS[Math.max(0, Math.min(2, opts.diff | 0))];
+  const WI = worldOf(worldId), WORLD = WORLDS[WI]; let MI = ST && ST.mi != null ? ST.mi : WORLD.zones[0], MAP = MAPS[MI];
+  const G = { solo, story: !!ST, vt: ST ? ST.vt || 0 : 0, dens: ST ? ST.dens || 20 : 0, cp: ST ? { x: ST.x, y: ST.y } : null, sT: 0, deaths: 0, tagKills: {}, qItems: {}, nDie: 0, allies: [], fires: [], xmas: !!opts.xmas, gifts: 0, mini: null, miniCount: 0, vs: !!opts.vs, sendOut: 0, sentTotal: 0, recv: 0, mod: MOD, bossKills: 0, eliteKills: 0, evUsed: 0, diff: DF.id, inf: !!opts.inf, gold: 0, traps: [], event: null, bless: null, lastEv: null, world: WORLD.id, wi: WI, zone: 0, zoneStart: 0, transT: 0, gateBoss: null, finalBoss: null, win: false, warns: [], map: MAP.id, mi: MI, lvl: 1, xp: 0, xpNext: xpFor(1), t: 0, kills: 0, wave: 0, nextWave: .4, boss: null, bossCount: 0, spawnT: 1, enemies: [], projs: [], eprojs: [], pickups: [], portals: [], players: [], ev: [], nNum: 0, gfl: [0, 0, 0, 0], over: false, eid: 1 };
   let sfxSeen = new Set(), curW = null;
   const EV = o => { if (o.k === 'num') { if (G.nNum >= 60) return; G.nNum++; } if (G.ev.length < 500) G.ev.push(o); };
   const SFX = (s, p) => { const k = s + (p == null ? '' : ':' + p); if (sfxSeen.has(k)) return; sfxSeen.add(k); EV({ k: 'sfx', s, p }); };
@@ -246,10 +246,37 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     query(p.x, p.y, Rr + 26, e => { if (d2(e, p.x, p.y) < (Rr + e.r) ** 2) hit(e, 22, { kb: 260, fx: p.x, fy: p.y }, p); }); curW = cw; SFX('boom'); EV({ k: 'shake', v: 4 }); }
 
   /* ---------- ennemis ---------- */
-  function pickType() { const ws = MAP.mix(G.t - G.zoneStart);
+  const tS = () => G.story ? G.vt : G.t;
+  function pickType() { const ws = MAP.mix(G.story ? G.vt : G.t - G.zoneStart);
     let s = 0; for (const w of ws) s += w[1]; let r = Math.random() * s; for (const w of ws) { r -= w[1]; if (r <= 0) return w[0]; } return ws[0][0]; }
-  function makeEnemy(type, x, y) { const T = ETYPES[type], m = (1 + G.t / 75) * (1 + .25 * (nP() - 1));
-    return { id: G.eid++, type, x, y, hp: T.hp * m * DF.hp, maxHp: T.hp * m * DF.hp, spd: T.spd * rnd(.9, 1.1) * (MOD === 'fast' ? 1.25 : 1), dmg: T.dmg * (1 + G.t / 400) * DF.dmg, xp: T.xp, r: T.r, h: T.h, col: T.col, kbRes: T.kbRes ?? 1, atk: T.atk || null, pj: T.pj, sht: rnd(1, 3), tele: 0, kbx: 0, kby: 0, flash: 0, ht: {}, face: 1, ph: rnd(TAU), sc: 1, dead: false }; }
+  function makeEnemy(type, x, y) { const T = ETYPES[type], m = (1 + tS() / 75) * (1 + .25 * (nP() - 1));
+    return { id: G.eid++, type, x, y, hp: T.hp * m * DF.hp, maxHp: T.hp * m * DF.hp, spd: T.spd * rnd(.9, 1.1) * (MOD === 'fast' ? 1.25 : 1), dmg: T.dmg * (1 + tS() / 400) * DF.dmg, xp: T.xp, r: T.r, h: T.h, col: T.col, kbRes: T.kbRes ?? 1, atk: T.atk || null, pj: T.pj, sht: rnd(1, 3), tele: 0, kbx: 0, kby: 0, flash: 0, ht: {}, face: 1, ph: rnd(TAU), sc: 1, dead: false }; }
+  /* ---------- mode histoire : grande carte, apparitions autour du joueur ---------- */
+  function storyTick(dt) { G.sT -= dt; const p0 = G.players.find(q => !q.down) || G.players[0]; if (!p0) return;
+    for (const e of G.enemies) if (!e.dead && !e.boss && !e.mini && !e.tag && Math.hypot(e.x - p0.x, e.y - p0.y) > 720) e.dead = true;
+    for (const q of G.portals) { q.t -= dt; if (q.t <= 0) { q.dead = true; const e = makeEnemy(q.type, q.x, q.y); if (q.elite) mkElite(e); G.enemies.push(e); EV({ k: 'puff', x: R(q.x), y: R(q.y), c: '#b070ff', n: 6 }); } } G.portals = G.portals.filter(q => !q.dead);
+    if (G.sT > 0) return; G.sT = .3; let n = G.portals.length; for (const e of G.enemies) if (!e.dead && !e.tag && !e.boss) n++;
+    for (let k = 0; k < 3 && n < G.dens; k++) { const a = rnd(TAU), d = rnd(250, 330), x = clamp(p0.x + Math.cos(a) * d, IN.x0 + 10, IN.x1 - 10), y = clamp(p0.y + Math.sin(a) * d * .8, IN.y0 + 10, IN.y1 - 10);
+      if (G.players.some(p => Math.hypot(p.x - x, p.y - y) < 190)) continue; G.portals.push({ x, y, type: pickType(), t: .8, m: .8, elite: G.vt > 60 && Math.random() < .012 }); n++; } }
+  function storyRespawn() { G.deaths++; const c = G.cp; G.enemies = G.enemies.filter(e => e.tag || e.boss || e.mini ? Math.hypot(e.x - c.x, e.y - c.y) > 260 || (e.boss || e.mini) : Math.hypot(e.x - c.x, e.y - c.y) > 300); G.eprojs = []; G.portals = [];
+    if (G.boss && !G.boss.dead) { G.boss.hp = G.boss.maxHp; } if (G.mini && !G.mini.dead) G.mini.hp = G.mini.maxHp;
+    for (const p of G.players) { p.down = false; p.hp = p.maxHp; p.inv = 3; p.x = c.x + rnd(-10, 10); p.y = c.y + rnd(-10, 10); p.rev = 0; }
+    EV({ k: 'banner', a: 'TU TE RELÈVES…', b: 'Retour au dernier feu de camp' }); SFX('heal'); }
+  // apparition commandée par l'histoire : { type, x, y, elite, mini, boss (id de BOSSES), tag, hp (multiplicateur) }
+  function spawnQ(o) { let e;
+    if (o.boss) { const bi = BOSSES.findIndex(b => b.id === o.boss), B = BOSSES[bi]; e = makeEnemy(B.id, o.x, o.y); e.boss = true; e.bi = bi; e.final = false; e.hp = e.maxHp = o.hpAbs ? o.hpAbs * DF.hp : B.hp * (B.final ? 2.2 : 1.3) * (1 + tS() / 300) * (o.hp || 1) * DF.hp;
+      e.r = B.r; e.h = B.h; e.sc = B.sc; e.spd = B.spd; e.dmg = B.dmg * (1 + tS() / 400) * DF.dmg; e.xp = 0; e.kbRes = B.final ? 0 : .04; e.ct = 3; e.tele = 0; e.charge = 0; e.t2 = 5; e.tp = 0; e.split = 0; e.tier = Math.floor(tS() / 250); e.step = 0; e.burst = 0;
+      G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'BOSS', b: B.name + ' — ' + B.sub }); EV({ k: 'shake', v: 6 }); }
+    else if (o.mini) { e = makeEnemy(o.type, o.x, o.y); e.mini = true; e.hp = e.maxHp = o.hpAbs ? o.hpAbs * DF.hp : e.maxHp * (26 + tS() / 25) * (o.hp || 1); e.sc = 2.2; e.r *= 1.8; e.h *= 2.2; e.dmg *= 1.6; e.kbRes = .1; e.xp = 40; e.mt = 3; e.name = o.name || MININAME[o.type] || 'Capitaine';
+      G.mini = e; if (!G.boss) G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'MINI-BOSS', b: e.name }); }
+    else { e = makeEnemy(o.type, o.x, o.y); if (o.elite) mkElite(e); }
+    e.tag = o.tag || null; G.enemies.push(e); return e.id; }
+  function placeItem(x, y, tag, label) { G.pickups.push({ x, y, t: 'qitem', tag, label, nomag: true }); }
+  function storyCfg(o) { if (o.vt != null) G.vt = o.vt; if (o.dens != null) G.dens = o.dens; if (o.cp) G.cp = { x: o.cp.x, y: o.cp.y }; }
+  function storyState(id) { const p = find(id); return p ? { lvl: G.lvl, xp: G.xp, weapons: JSON.parse(JSON.stringify(p.weapons)), passives: Object.assign({}, p.passives), relics: p.relics.slice(), evoDone: p.evoDone } : null; }
+  function storyRestore(id, st) { const p = find(id); if (!p || !st) return; G.lvl = p.lvl = st.lvl || 1; G.xp = st.xp || 0; G.xpNext = xpFor(G.lvl);
+    p.weapons = {}; for (const k in st.weapons || {}) if (WEAPONS[k]) p.weapons[k] = { lvl: st.weapons[k].lvl, t: 0, evo: !!st.weapons[k].evo }; if (!Object.keys(p.weapons).length) p.weapons[p.H.weapon] = { lvl: 1, t: 0 };
+    p.passives = Object.assign({}, st.passives || {}); p.relics = (st.relics || []).filter(r => RELICS.some(x => x.id === r)); p.evoDone = !!st.evoDone; computeStats(p); p.hp = p.maxHp; }
   function spawnMini() { const type = MAP.minion, T = ETYPES[type]; const e = makeEnemy(type, 240, IN.y0 + 14); G.gfl[0] = 1; G.miniCount++;
     e.mini = true; e.hp = e.maxHp = e.maxHp * (26 + G.wave * .9) * (1 + .6 * (nP() - 1)); e.sc = 2.2; e.r *= 1.8; e.h *= 2.2; e.dmg *= 1.6; e.kbRes = .1; e.xp = 40; e.mt = 3; e.name = MININAME[type] || 'Capitaine';
     G.enemies.push(e); G.mini = e; if (!G.boss) G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'MINI-BOSS !', b: e.name }); EV({ k: 'shake', v: 4 }); }
@@ -270,13 +297,13 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
       if (G.players.some(p => Math.hypot(x - p.x, y - p.y) < 70)) continue; G.portals.push({ x, y, type: t, t: 1 + i * .04, m: 1 + i * .04, elite: i === 0 && G.wave >= 3 }); i++; } }
   function spawnBoss() { G.bossCount++; const bi = (G.bossCount - 1 + G.wi) % NB_ROT, tier = Math.floor((G.bossCount - 1) / NB_ROT), B = BOSSES[bi];
     const e = makeEnemy(B.id, 240, IN.y0 + 12); G.gfl[0] = 1.2;
-    e.boss = true; e.bi = bi; e.hp = e.maxHp = B.hp * (1 + (G.bossCount - 1) * .9) * (1 + G.t / 300) * (1 + .7 * (nP() - 1)); e.r = B.r; e.h = B.h; e.sc = B.sc;
-    e.hp = e.maxHp = e.hp * DF.hp; e.spd = B.spd * (1 + tier * .15); e.dmg = B.dmg * (1 + G.t / 400) * DF.dmg; e.xp = 0; e.kbRes = .04; e.ct = 3; e.tele = 0; e.charge = 0; e.t2 = 5; e.tp = 0; e.split = 0; e.tier = tier;
+    e.boss = true; e.bi = bi; e.hp = e.maxHp = B.hp * (1 + (G.bossCount - 1) * .9) * (1 + tS() / 300) * (1 + .7 * (nP() - 1)); e.r = B.r; e.h = B.h; e.sc = B.sc;
+    e.hp = e.maxHp = e.hp * DF.hp; e.spd = B.spd * (1 + tier * .15); e.dmg = B.dmg * (1 + tS() / 400) * DF.dmg; e.xp = 0; e.kbRes = .04; e.ct = 3; e.tele = 0; e.charge = 0; e.t2 = 5; e.tp = 0; e.split = 0; e.tier = tier;
     G.enemies.push(e); G.boss = e; SFX('boss'); EV({ k: 'banner', a: 'VAGUE ' + G.wave + ' · BOSS', b: B.name + ' — ' + B.sub }); EV({ k: 'shake', v: 6 }); }
   function spawnFinal() { const bi = BOSSES.findIndex(b => b.id === WORLD.final), B = BOSSES[bi];
     const e = makeEnemy(B.id, 240, IN.y0 + 18); G.gfl[0] = 2;
-    e.boss = true; e.final = true; e.bi = bi; e.hp = e.maxHp = B.hp * 2.45 * (1 + G.t / 300) * (1 + .9 * (nP() - 1)) * DF.hp * (1 + .9 * Math.floor((G.wave - 1) / LAST_WAVE)); e.r = B.r; e.h = B.h; e.sc = B.sc;
-    e.spd = B.spd; e.dmg = B.dmg * (1 + G.t / 400) * DF.dmg; e.xp = 0; e.kbRes = 0; e.ct = 3; e.tele = 0; e.charge = 0; e.t2 = 0; e.tier = 1; e.step = 0; e.burst = 0;
+    e.boss = true; e.final = true; e.bi = bi; e.hp = e.maxHp = B.hp * 2.45 * (1 + tS() / 300) * (1 + .9 * (nP() - 1)) * DF.hp * (1 + .9 * Math.floor((G.wave - 1) / LAST_WAVE)); e.r = B.r; e.h = B.h; e.sc = B.sc;
+    e.spd = B.spd; e.dmg = B.dmg * (1 + tS() / 400) * DF.dmg; e.xp = 0; e.kbRes = 0; e.ct = 3; e.tele = 0; e.charge = 0; e.t2 = 0; e.tier = 1; e.step = 0; e.burst = 0;
     G.enemies.push(e); G.boss = e; G.finalBoss = e; SFX('boss'); EV({ k: 'banner', a: G.inf && G.wave > LAST_WAVE ? 'BOSS FINAL · CYCLE ' + Math.ceil(G.wave / LAST_WAVE) : 'BOSS FINAL', b: B.name + ' — ' + B.sub }); EV({ k: 'shake', v: 10 }); }
   function warn(x, y, Rr, delay, dmg) { if (G.warns.length < 40) G.warns.push({ x: clamp(x, IN.x0 + 10, IN.x1 - 10), y: clamp(y, IN.y0 + 10, IN.y1 - 10), R: Rr, t: delay, m: delay, dmg }); }
   /* ---------- pièges de terrain ---------- */
@@ -373,7 +400,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     const xp = e.boss ? 100 : e.xp; teamXP(xp); EV({ k: 'xp', x: R(e.x), y: R(e.y), n: Math.min(6, 1 + xp) }); SFX('gem');
     if (e.final) G.finalBoss = null;
     if (e.final && !G.inf) { G.boss = null; G.win = true; G.over = true; SFX('level'); EV({ k: 'shake', v: 12 }); EV({ k: 'banner', a: 'VICTOIRE !', b: WORLD.name + ' terminé !' }); return; }
-    if (e.boss) G.bossKills++; if (e.elite) G.eliteKills++;
+    if (e.boss) G.bossKills++; if (e.elite) G.eliteKills++; if (e.tag) G.tagKills[e.tag] = (G.tagKills[e.tag] || 0) + 1;
     if (e.boss || e.mini) for (const q of G.players) if (!q.down && q.relics.includes('totem')) heal(q, q.maxHp * .3);
     if (G.vs && !e.sent && (e.elite || e.boss)) { const k = e.boss ? 2 : 1; G.sendOut += k; G.sentTotal += k; EV({ k: 'text', x: R(e.x), y: R(e.y - 26), s: 'RENFORTS ENVOYÉS !', c: '#ff9a5a' }); }
     if (e.boss) { G.pickups.push({ x: e.x, y: e.y, t: 'chest', relic: true }); for (let i = 0; i < 5; i++) G.pickups.push({ x: e.x + rnd(-26, 26), y: e.y + rnd(-20, 20), t: 'gold', v: 5 }); if (G.boss === e) G.boss = G.mini && !G.mini.dead ? G.mini : null; SFX('boom'); EV({ k: 'shake', v: 8 }); vacuum();
@@ -388,7 +415,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     if (r < .04) { if (MOD !== 'famine') dp(r < .03 ? 'heart' : 'food'); } else if (r < .06) dp('scroll'); else if (r < .064) dp('magnet');
     else if (r < .21 && G.pickups.length < 60) G.pickups.push({ x: e.x + rnd(-4, 4), y: e.y + rnd(-4, 4), t: 'gold', v: Math.max(1, Math.round(e.xp / 3)), life: 20 });
     if (p.hero === 'nyx' && Math.random() < .15 && p.tempW.length < 8 && !p.down) { p.tempW.push({ life: 10 }); heal(p, 2, true); } }
-  function vacuum() { for (const k of G.pickups) { k.mag = true; k.life = undefined; } EV({ k: 'banner', a: 'BOSS VAINCU !', b: 'Tout le butin est récupéré' }); }
+  function vacuum() { for (const k of G.pickups) { if (k.nomag || (G.story && Math.hypot(k.x - G.players[0].x, k.y - G.players[0].y) > 400)) continue; k.mag = true; k.life = undefined; } EV({ k: 'banner', a: 'BOSS VAINCU !', b: 'Tout le butin est récupéré' }); }
 
   /* ---------- armes ---------- */
   function nearest(x, y, range) { let best = null, bd = range * range; for (const e of G.enemies) { if (e.dead) continue; const d = d2(e, x, y); if (d < bd) { bd = d; best = e; } } return best; }
@@ -506,6 +533,8 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
       if (p.hero === 'aldric') for (const q of G.players) if (!q.down && Math.hypot(q.x - p.x, q.y - p.y) < 70) { const hb = q.hp; q.hp = Math.min(q.maxHp, q.hp + dt); if (q !== p) p.healed += q.hp - hb; }
       for (const t of p.tempW) t.life -= dt; p.tempW = p.tempW.filter(t => t.life > 0);
     }
+    if (G.story) storyTick(dt);
+    else {
     if (G.transT > 0) { G.transT -= dt; if (G.transT <= 0) nextZone(); }
     G.hold = (!G.inf && G.wave >= LAST_WAVE) || (G.wave > 0 && isGate(G.wave) && !!G.gateBoss);
     if (G.transT <= 0 && G.t >= G.nextWave) {
@@ -515,7 +544,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
         else if (G.wave % 5 === 0) { horde(); spawnBoss(); if (isGate(G.wave)) G.gateBoss = G.boss; }
         else { const wz = [1, 11, 21].includes(wcyc(G.wave)) ? 0 : 1; EV({ k: 'banner', a: 'VAGUE ' + G.wave + (G.inf ? '' : '/' + LAST_WAVE), b: G.wave === 1 ? 'Les monstres sortent des bois…' : wz === 0 ? MAP.name : 'Une horde approche !' }); if (G.wave > 1) horde(); if (G.wave % 5 === 2) spawnEvent(); if (wcyc(G.wave) % 5 === 3) spawnMini(); } } }
     if (G.transT <= 0) G.spawnT -= dt; const iv = Math.max(.06, 1.4 / (1 + G.t / 45) / (1 + .6 * (nP() - 1)) / DF.spawn / (MOD === 'swarm' ? 1.5 : 1)); while (G.spawnT <= 0) { G.spawnT += iv; spawnAtGate(pickType()); }
-    for (let i = 0; i < 4; i++) G.gfl[i] -= dt; trapsUpdate(dt); eventUpdate(dt);
+    for (let i = 0; i < 4; i++) G.gfl[i] -= dt; trapsUpdate(dt); eventUpdate(dt); }
     for (const q of G.portals) { q.t -= dt; if (q.t <= 0) { q.dead = true; if (G.enemies.length < maxE() + 40) { const e = makeEnemy(q.type, q.x, q.y); if (q.elite) mkElite(e); if (q.sent) e.sent = true; G.enemies.push(e); EV({ k: 'puff', x: R(q.x), y: R(q.y), c: '#b070ff', n: 6 }); } } } G.portals = G.portals.filter(q => !q.dead);
 
     gridBuild();
@@ -559,7 +588,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     G.warns = G.warns.filter(w => !w.dead);
 
     for (const k of G.pickups) { const tp = nearestPlayer(k.x, k.y); if (!tp) break; const dist = Math.hypot(tp.x - k.x, tp.y - k.y);
-      if (!k.mag && dist < tp.magnet) k.mag = true;
+      if (!k.mag && !k.nomag && dist < tp.magnet) k.mag = true;
       if (k.mag) { const dx = tp.x - k.x, dy = tp.y - k.y, d = dist || 1; k.sp = (k.sp || 120) + 420 * dt; const st = Math.min(d, (k.sp + tp.speed) * dt); k.x += dx / d * st; k.y += dy / d * st; }
       if (Math.hypot(tp.x - k.x, tp.y - k.y) < 12) { k.dead = true; const p = tp;
         if (k.t === 'food') { heal(p, 30); EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: '+30 PV', c: '#7cf08a' }); }
@@ -571,6 +600,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
           if (r === 0) { heal(p, p.maxHp * .35); txt = 'CADEAU : SOINS !'; } else if (r === 1) { teamXP(10 + G.lvl * 4); txt = 'CADEAU : EXPÉRIENCE !'; } else if (r === 2) { G.gold += 6 * DF.gold; txt = 'CADEAU : OR !'; }
           else { const b = BLESS[(Math.random() * BLESS.length) | 0]; G.bless = { k: b.id, t: 15 }; G.players.forEach(computeStats); txt = 'CADEAU : ' + b.name.toUpperCase() + ' !'; }
           EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: txt, c: '#ff6a7a' }); SFX('level', p.id); }
+        else if (k.t === 'qitem') { G.qItems[k.tag] = (G.qItems[k.tag] || 0) + 1; EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: k.label || 'OBJET TROUVÉ !', c: '#9ae0ff' }); EV({ k: 'fx', f: 'ring', x: R(k.x), y: R(k.y), R: 30, l: .4, c: '#9ae0ff' }); SFX('level', p.id); }
         else if (k.t === 'chest' && k.relic) { for (const q of G.players) { if (!q.down) heal(q, q.maxHp * .25); q.pending++; const pool = RELICS.filter(r => !q.relics.includes(r.id));
             if (pool.length && q.relics.length < 6) { const r = pool[(Math.random() * pool.length) | 0]; q.relics.push(r.id); computeStats(q); if (r.id === 'dragon') heal(q, 30, true); EV({ k: 'relic', p: q.id, r: r.id }); EV({ k: 'text', x: R(q.x), y: R(q.y - 26), s: 'RELIQUE : ' + r.name.toUpperCase(), c: '#ffb040' }); } }
           SFX('level'); }
@@ -579,7 +609,8 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     G.pickups = G.pickups.filter(k => !k.dead);
 
     for (const p of G.players) if (p.pending > 0 && !p.choices && !p.down) openChoices(p);
-    if (!G.players.some(p => !p.down && !p.afk)) { G.over = true; SFX('down'); }
+    if (G.story && !G.players.some(p => !p.down && !p.afk)) storyRespawn();
+    else if (!G.players.some(p => !p.down && !p.afk)) { G.over = true; SFX('down'); }
   }
 
   /* ---------- état envoyé aux écrans ---------- */
@@ -612,9 +643,9 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     return { id, rg: Math.round(p.range * (p.hero === 'orin' ? 1 + .015 * p.lvl : 1)), rr: p.choices ? p.rrN : 0, rc: p.choices ? rerollCost(p) : 0, gd: Math.floor(G.gold), dc: Math.max(0, Math.round(p.dashCd / (p.dashMax || 2.2) * 100)), rel: p.relics, lvl: G.lvl,  xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed,  kills: p.kills,
       w: Object.entries(p.weapons).map(([k, w]) => [k, w.lvl, w.evo ? 1 : 0]), ps: Object.entries(p.passives), ch: p.choices, cs: p.cs || 0, ct: p.choices ? Math.ceil(p.chooseT) : 0 }; }
 
-  genTraps();
-  return { G, receive, report, addPlayer, removePlayer, setInput, reroll, dash, setAfk, emote, choose, update, snapshot, meState };
+  genTraps(); if (G.story) G.traps = [];
+  return { G, spawnQ, placeItem, storyCfg, storyState, storyRestore, receive, report, addPlayer, removePlayer, setInput, reroll, dash, setAfk, emote, choose, update, snapshot, meState };
 }
 
-return { createGame, MAST_XP, mastLevel, MAST_BONUS, RELICS, isXmas, MODS, SKINS, dailyOf, trapState, DIFFS, TRAP_IDS, TRAP_INFO, EVENT_IDS, BLESS, SHOP, cleanMeta, MAPS, WORLDS, LAST_WAVE, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
+return { createGame, xpFor, MAST_XP, mastLevel, MAST_BONUS, RELICS, isXmas, MODS, SKINS, dailyOf, trapState, DIFFS, TRAP_IDS, TRAP_INFO, EVENT_IDS, BLESS, SHOP, cleanMeta, MAPS, WORLDS, LAST_WAVE, BOSSES, EPROJ_IDS, HEROES, HERO_IDS, WEAPONS, PASSIVES, ETYPES, ETYPE_IDS, PROJ_IDS, PICK_IDS, GATES, AW, AH, IN };
 });
