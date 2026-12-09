@@ -1504,15 +1504,16 @@ $('stList').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 function confirmRe(b){if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent='Sûr ? (tout recommencer)';setTimeout(()=>{delete b.dataset.sure;b.textContent='Recommencer';},3000);return false;}
 
 /* ---------- didacticiel (première partie solo) ---------- */
-const TUTO=[['DÉPLACE-TOI','Touches ZQSD ou flèches. Sur téléphone : le joystick apparaît là où tu poses le pouce.'],['TES ARMES ATTAQUENT SEULES','Approche-toi des monstres pour les éliminer, et ramasse l\'or qu\'ils lâchent.'],['ESQUIVE !','Espace, ou le bouton ESQ : un bond rapide pendant lequel tu es invincible.'],['MONTE DE NIVEAU','À chaque niveau, choisis une arme ou un bonus. Arme au niveau 5 + son bonus associé = évolution !'],['SURVIS !','Un boss toutes les 5 vagues, le boss final à la vague 25. Bonne chance !']];
+const TUTO=[['DÉPLACE-TOI','Touches ZQSD ou flèches. Sur téléphone : le joystick apparaît là où tu poses le pouce.'],['TES ARMES ATTAQUENT SEULES','Approche-toi des monstres pour les éliminer, et ramasse l\'or qu\'ils lâchent.'],['ESQUIVE !','Espace, ou le bouton ESQ : un bond rapide pendant lequel tu es invincible.'],['TON SORT SPÉCIAL','Touche E, ou le bouton SORT : chaque héros a son propre sort spécial, avec un temps de recharge.'],['MONTE DE NIVEAU','À chaque niveau, choisis un des sorts de ton héros ou un bonus. Sort au niveau 5 + son bonus associé = évolution !'],['SURVIS !','Un boss toutes les 5 vagues, le boss final à la vague 25. Bonne chance !']];
 let tuto=null;function tutoStart(){tuto=(META.tuto===1||dailyRun)?null:{i:0,t:0,x0:null,y0:null,k0:0,l0:0};tutoShow();}
 function tutoShow(){const el=$('tuto');if(!tuto||mode!=='solo'||state!=='play'){el.classList.add('hidden');return;}el.classList.remove('hidden');$('tuT').textContent=(tuto.i+1)+'/'+TUTO.length+' · '+TUTO[tuto.i][0];$('tuD').textContent=TUTO[tuto.i][1];}
 function tutoTick(){if(tuto&&state!=='play'){$('tuto').classList.add('hidden');return;}if(!tuto||mode!=='solo'||!cur||!me)return;const p=cur.Pm.get(myId);if(!p)return;let done=false;
  if(tuto.i===0){if(tuto.x0==null){tuto.x0=p.x;tuto.y0=p.y;}done=Math.hypot(p.x-tuto.x0,p.y-tuto.y0)>60;}
  else if(tuto.i===1){if(!tuto.k0)tuto.k0=cur.k+.5;done=cur.k>=tuto.k0+6;}
  else if(tuto.i===2)done=me.dc>0;
- else if(tuto.i===3){if(!tuto.l0)tuto.l0=me.lvl;done=(me.lvl>tuto.l0||me.lvl>=3)&&!curChoices;}
- else if(tuto.i===4){if(!tuto.t)tuto.t=performance.now();done=performance.now()-tuto.t>6000;}
+ else if(tuto.i===3)done=me.sc>0;
+ else if(tuto.i===4){if(!tuto.l0)tuto.l0=me.lvl;done=(me.lvl>tuto.l0||me.lvl>=3)&&!curChoices;}
+ else if(tuto.i===5){if(!tuto.t)tuto.t=performance.now();done=performance.now()-tuto.t>6000;}
  if(done){tuto.i++;sfx('gem');if(tuto.i>=TUTO.length){tuto=null;META.tuto=1;saveMeta();}tutoShow();}}
 $('tuSkip').onclick=()=>{tuto=null;META.tuto=1;saveMeta();tutoShow();};
 /* ---------- amis ---------- */
@@ -1633,7 +1634,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.9',VDATE='9 déc. 2026',VNOTE='menu épuré';
+const VERSION='3.10',VDATE='9 déc. 2026',VNOTE='menu épuré';
 $('ver').textContent='VERSION '+VERSION;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);
