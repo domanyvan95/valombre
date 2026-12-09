@@ -93,6 +93,7 @@ h1.title{font-size:clamp(28px,7vw,62px);color:var(--gold);letter-spacing:3px;tex
 .frr{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:19px}.frr:last-child{border:0}.frr .dot{width:10px;height:10px;border-radius:50%;background:#55505e}.frr .dot.on{background:#7cf08a}.frr .dot.lobby{background:#ffe080}.frr .dot.play{background:#ff9a5a}.frr .btn{font-size:8px;padding:8px 9px;margin:0}.frr small{color:var(--muted);font-size:16px}
 #invbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:50;background:#1a1028;border:3px solid #e8c547;box-shadow:0 0 0 3px #000;padding:8px 12px;display:flex;gap:10px;align-items:center;font-size:19px;color:#fff}#invbar .btn{font-size:9px;padding:8px 10px;margin:0}
 .cloud{background:var(--panel);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--line);padding:10px;margin:0 0 12px;text-align:left;font-size:18px}.cloud b{display:block;font-size:9px;color:#9ae0ff;margin-bottom:6px;font-weight:normal}.cloud span{display:block;margin:3px 0;color:var(--text)}.cloud code{color:#ffe080;font-size:17px;letter-spacing:1px;user-select:all}.cloud summary{cursor:pointer;color:#9ae0ff;margin-top:6px}.cloud .join{margin-top:6px;flex-wrap:wrap}
+.shhero{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0 8px}.shhero button{background:var(--panel);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--line);padding:4px;cursor:pointer}.shhero button.sel{box-shadow:inset 0 0 0 2px var(--gold,#e8c547),0 0 12px rgba(232,197,71,.4)}.shhero button.lock{filter:grayscale(1) brightness(.5);cursor:not-allowed}.shhero img{width:40px;height:40px;image-rendering:pixelated;display:block}
 .dfrow{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:-6px 0 4px}.dfrow .btn{font-size:9px;padding:9px 12px;margin:0}.dfrow .btn.on{background:#5ab8ff;color:#0a1020}.dfd{text-align:center;font-size:17px;color:var(--muted);margin:0 0 10px}
 .tabs{display:flex;gap:8px;justify-content:center;margin:6px 0}.tabs .btn{font-size:9px;padding:9px 12px;margin:0}.tabs .btn.sel{background:var(--gold,#e8c547);color:#1a1020}
 .bdl{background:var(--panel);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--line);padding:6px 10px;margin-top:8px;text-align:left;max-height:52vh;overflow:auto}
@@ -290,8 +291,12 @@ table.res img{width:24px;height:24px;image-rendering:pixelated;vertical-align:mi
 </div></div>
 <div id="shop" class="screen dim hidden"><div class="wrap lvwrap" style="max-width:920px">
   <h2 class="px">BOUTIQUE</h2>
-  <p class="wait">Ton or : <b class="px" style="color:#ffe080" id="shGold">0</b> · les améliorations s'appliquent à toutes tes parties (solo et en ligne)</p>
+  <p class="wait">Ton or : <b class="px" style="color:#ffe080" id="shGold">0</b> · chaque héros a ses propres améliorations de stats</p><p class="newrec" id="shRefund" style="color:#9af0a8"></p>
+  <p class="wait" style="margin-top:6px">Améliorations du héros</p>
+  <div class="shhero" id="shHeroPick"></div>
   <div class="shg" id="shUp"></div>
+  <p class="wait" style="margin-top:14px">Améliorations du compte (pour tous tes héros)</p>
+  <div class="shg" id="shAcc"></div>
   <p class="wait" style="margin-top:14px">Tenues (pour tous tes héros, visibles en ligne)</p>
   <div class="shg" id="shSkins"></div>
   <p class="wait" style="margin-top:14px">Héros à débloquer</p>
@@ -1181,9 +1186,13 @@ const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null;};addEventListener('point
 $('skull').src=url(SKULL);$('coinI').src=url(IMG.coin);
 
 /* ---------- progression (or, boutique, héros) ---------- */
-const META={gold:0,up:{},heroes:[],wins:{},skins:[0],skin:0,ach:{},st:{},daily:{}};try{Object.assign(META,JSON.parse(localStorage.getItem('valombre_meta')||'{}'));}catch(e){}
+const META={gold:0,up:{},uph:{},heroes:[],wins:{},skins:[0],skin:0,ach:{},st:{},daily:{}};try{Object.assign(META,JSON.parse(localStorage.getItem('valombre_meta')||'{}'));}catch(e){}
 function saveMeta(){META.ts=Date.now();try{localStorage.setItem('valombre_meta',JSON.stringify(META));}catch(e){}if(typeof cloudUpload==='function')cloudUpload();}
-function mastXp(h){return (META.mast&&META.mast[h])|0;}function mastLv(h){return VC.mastLevel(mastXp(h));}function metaFor(h){return Object.assign({},META.up,{mast:mastLv(h)});}
+function mastXp(h){return (META.mast&&META.mast[h])|0;}function mastLv(h){return VC.mastLevel(mastXp(h));}function metaFor(h){const o={};for(const k in VC.SHOP)o[k]=VC.SHOP[k].hero?((META.uph[h]||{})[k]|0):(META.up[k]|0);o.mast=mastLv(h);return o;}
+function shopLevels(){let n=0;for(const k in META.up)if(!VC.SHOP[k]||!VC.SHOP[k].hero)n+=META.up[k]|0;for(const h in META.uph)for(const k in META.uph[h])n+=META.uph[h][k]|0;return n;}
+/* migration v3.3 : les améliorations de stats deviennent propres à chaque héros ; l'or déjà dépensé dessus est rendu */
+function migrate33(){if(META.v33)return;let back=0;for(const k in VC.SHOP){if(!VC.SHOP[k].hero)continue;const l=META.up[k]|0;for(let i=0;i<l;i++)back+=VC.SHOP[k].cost[i]/3;delete META.up[k];}META.uph=META.uph||{};META.v33=1;if(back){META.gold+=Math.round(back);META.refund=Math.round(back);}try{localStorage.setItem('valombre_meta',JSON.stringify(META));}catch(e){}}
+migrate33();
 function heroOk(id){const h=HEROES.find(x=>x.id===id);if(!h||!h.unlock)return true;return META.heroes.includes(id)||!!META.wins[h.unlock.world];}
 function earnGold(raw,win,wid){const g=Math.round((raw||0)*(1+.1*(META.up.gold||0)));META.gold+=g;let unl='';
  if(win&&wid&&!META.wins[wid]){META.wins[wid]=1;const hs=HEROES.filter(x=>x.unlock&&x.unlock.world===wid&&!META.heroes.includes(x.id));if(hs.length)unl=hs.map(h=>h.name+' '+h.title.toLowerCase()).join(' et ');}
@@ -1221,7 +1230,7 @@ const ACH=[
  ['day1','📅','Défi relevé','Terminer un défi du jour',80,(r,S)=>S.dailies>=1],
  ['day7','🗓️','Assidu','Terminer 7 défis du jour',300,(r,S)=>S.dailies>=7,S=>[S.dailies,7]],
  ['gold5k','💰','Trésorier','Gagner 5 000 or au total',200,(r,S)=>S.gold>=5000,S=>[S.gold,5000]],
- ['shop20','🛒','Collectionneur','Acheter 20 niveaux en boutique',300,()=>Object.values(META.up).reduce((a,b)=>a+b,0)>=20,()=>[Object.values(META.up).reduce((a,b)=>a+b,0),20]],
+ ['shop20','🛒','Collectionneur','Acheter 20 niveaux en boutique',300,()=>shopLevels()>=20,()=>[shopLevels(),20]],
  ['heroes','🧙','Toute la troupe','Débloquer tous les héros',200,()=>HEROES.every(h=>heroOk(h.id))],
  ['poly','🎭','Polyvalent','Gagner avec 4 héros différents',400,(r,S)=>Object.keys(S.heroWins).length>=4,S=>[Object.keys(S.heroWins).length,4]],
 ];
@@ -1260,7 +1269,7 @@ $('bInvNo').onclick=()=>{$('invbar').classList.add('hidden');invite=null;};
 let cloudTO=null,cloudLast=0;
 function cloudUpload(){clearTimeout(cloudTO);cloudTO=setTimeout(()=>{if(!myNameV||location.protocol==='file:')return;fetch('/api/save',{method:'POST',body:JSON.stringify({name:myNameV,token,data:JSON.stringify(META)})}).then(r=>{if(r.ok){cloudLast=Date.now();cloudShow();}}).catch(()=>{});},2500);}
 async function cloudSync(){if(!myNameV||location.protocol==='file:')return;try{const r=await fetch('/api/load',{method:'POST',body:JSON.stringify({name:myNameV,token})});if(!r.ok)return;const d=await r.json();
- if(d.data){const D=JSON.parse(d.data);if((D.ts||0)>(META.ts||0)){for(const k of Object.keys(META))delete META[k];Object.assign(META,{gold:0,up:{},heroes:[],wins:{},skins:[0],skin:0,ach:{},st:{},daily:{}},D);try{localStorage.setItem('valombre_meta',JSON.stringify(META));}catch(e){}buildMenu();buildMaps();showWho();cloudLast=Date.now();cloudShow();return;}}
+ if(d.data){const D=JSON.parse(d.data);if((D.ts||0)>(META.ts||0)){for(const k of Object.keys(META))delete META[k];Object.assign(META,{gold:0,up:{},uph:{},heroes:[],wins:{},skins:[0],skin:0,ach:{},st:{},daily:{}},D);if(!META.v33){migrate33();cloudUpload();}try{localStorage.setItem('valombre_meta',JSON.stringify(META));}catch(e){}buildMenu();buildMaps();showWho();cloudLast=Date.now();cloudShow();return;}}
  if((META.ts||0)>0||META.gold>0||(META.st&&META.st.runs)){if(!META.ts)META.ts=1;cloudUpload();}else{cloudLast=Date.now();cloudShow();}}catch(e){}}
 function cloudShow(){$('clCode').textContent=token.replace(/(.{4})(?=.)/g,'$1-');$('clSt').textContent=cloudLast?'Activée · dernière synchronisation à '+new Date(cloudLast).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'Activée · en attente de connexion au serveur';}
 $('bClLoad').onclick=async()=>{const n=$('clName').value.trim(),c=$('clIn').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');$('clErr').textContent='Vérification…';
@@ -1289,12 +1298,20 @@ async function openDaily(){hideAll();$('dailyS').classList.remove('hidden');cons
  catch(e){$('dyList').innerHTML='<p class="wait">Classement indisponible.</p>';}}
 $('bDaily').onclick=openDaily;$('bDyClose').onclick=()=>{$('dailyS').classList.add('hidden');$('menu').classList.remove('hidden');showWho();};
 function goldLine(r){return `<p class="newrec" style="color:#ffe080">+${r.g} OR · TOTAL ${META.gold}</p>`+(r.unl?`<p class="newrec">NOUVEAU HÉROS DÉBLOQUÉ : ${esc(r.unl.toUpperCase())} !</p>`:'');}
+let shopHero=null;
 function buildShop(){$('shGold').textContent=META.gold;
- $('shUp').innerHTML=Object.entries(VC.SHOP).map(([k,u])=>{const l=META.up[k]||0,mx=l>=u.max,c=mx?0:u.cost[l];return`<div class="shc"><div><b>${esc(u.name)}</b><span>${esc(u.d)}</span><span class="pips">${Array.from({length:u.max},(_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</span></div><button class="btn${!mx&&META.gold>=c?' gold':''}" data-up="${k}"${mx||META.gold<c?' disabled':''}>${mx?'MAX':c+' OR'}</button></div>`;}).join('');
+ if(!shopHero||!HEROES.some(h=>h.id===shopHero)||!heroOk(shopHero))shopHero=heroOk(heroSel)?heroSel:'brakk';const HU=META.uph[shopHero]||{};
+ $('shRefund').textContent=META.refund?'Nouvelle boutique : tes anciennes améliorations de stats t\'ont été remboursées ('+META.refund+' or). Achète-les maintenant pour le héros de ton choix.':'';
+ $('shHeroPick').innerHTML=HEROES.map(h=>`<button class="${h.id===shopHero?'sel':''}${heroOk(h.id)?'':' lock'}" data-sh="${h.id}" title="${esc(h.name)}"><img src="${skinUrl(h.id,META.skin)}" alt="${esc(h.name)}"></button>`).join('');
+ const card=(k,u,l,attr)=>{const mx=l>=u.max,c=mx?0:u.cost[l];return`<div class="shc"><div><b>${esc(u.name)}</b><span>${esc(u.d)}</span><span class="pips">${Array.from({length:u.max},(_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</span></div><button class="btn${!mx&&META.gold>=c?' gold':''}" ${attr}="${k}"${mx||META.gold<c?' disabled':''}>${mx?'MAX':c+' OR'}</button></div>`;};
+ $('shUp').innerHTML=Object.entries(VC.SHOP).filter(([k,u])=>u.hero).map(([k,u])=>card(k,u,HU[k]|0,'data-uph')).join('');
+ $('shAcc').innerHTML=Object.entries(VC.SHOP).filter(([k,u])=>!u.hero).map(([k,u])=>card(k,u,META.up[k]|0,'data-up')).join('');
  $('shSkins').innerHTML=VC.SKINS.map((k,i)=>{const own=META.skins.includes(i),wear=META.skin===i,lockA=k.ach&&!own;return`<div class="shc"><img src="${skinUrl(heroOk(heroSel)?heroSel:'brakk',i)}" alt=""><div><b>${esc(k.name)}</b><span>${wear?'Portée':own?'Possédée':lockA?(k.ach==='xmas'?'Succès « Esprit de Noël »':'Succès « Conquérant »'):k.price+' or'}</span></div><button class="btn${!own&&!lockA&&META.gold>=k.price?' gold':''}" data-skin="${i}"${wear||(lockA)||(!own&&META.gold<k.price)?' disabled':''}>${wear?'PORTÉE':own?'PORTER':lockA?'🔒':k.price+' OR'}</button></div>`;}).join('');
  $('shHeroes').innerHTML=HEROES.filter(h=>h.unlock).map(h=>{const ok=heroOk(h.id),w=VC.WORLDS.find(x=>x.id===h.unlock.world);return`<div class="shc"><img src="${HEROURL[h.id]}" alt=""><div><b>${esc(h.name)} — ${esc(h.title)}</b><span>${ok?'Débloqué':'Ou gagne le '+esc(w.name)}</span></div><button class="btn${!ok&&META.gold>=h.unlock.price?' gold':''}" data-hero="${h.id}"${ok||META.gold<h.unlock.price?' disabled':''}>${ok?'OK':h.unlock.price+' OR'}</button></div>`;}).join('');}
 $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
- if(b.dataset.up){const k=b.dataset.up,u=VC.SHOP[k],l=META.up[k]||0;if(l<u.max&&META.gold>=u.cost[l]){META.gold-=u.cost[l];META.up[k]=l+1;saveMeta();sfx('level');buildShop();}}
+ if(b.dataset.sh){if(heroOk(b.dataset.sh)){shopHero=b.dataset.sh;sfx('gem');buildShop();}}
+ else if(b.dataset.uph){const k=b.dataset.uph,u=VC.SHOP[k],H=META.uph[shopHero]=META.uph[shopHero]||{},l=H[k]|0;if(l<u.max&&META.gold>=u.cost[l]){META.gold-=u.cost[l];H[k]=l+1;META.refund=0;saveMeta();sfx('level');buildShop();}}
+ else if(b.dataset.up){const k=b.dataset.up,u=VC.SHOP[k],l=META.up[k]||0;if(l<u.max&&META.gold>=u.cost[l]){META.gold-=u.cost[l];META.up[k]=l+1;META.refund=0;saveMeta();sfx('level');buildShop();}}
  else if(b.dataset.skin){const i=+b.dataset.skin,k=VC.SKINS[i];if(META.skins.includes(i)){META.skin=i;}else if(!k.ach&&META.gold>=k.price){META.gold-=k.price;META.skins.push(i);META.skin=i;}saveMeta();sfx('level');buildShop();buildMenu();}
  else if(b.dataset.hero){const h=HEROES.find(x=>x.id===b.dataset.hero);if(h&&!heroOk(h.id)&&META.gold>=h.unlock.price){META.gold-=h.unlock.price;META.heroes.push(h.id);saveMeta();sfx('level');buildShop();buildMenu();}}
  else if(b.id==='bShopClose'){$('shop').classList.add('hidden');$('menu').classList.remove('hidden');buildMenu();showWho();}});
@@ -1337,7 +1354,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.2',VDATE='9 déc. 2026',VNOTE='relances illimitées : la 1re gratuite, puis de plus en plus chères';
+const VERSION='3.3',VDATE='9 déc. 2026',VNOTE='boutique : améliorations par héros · prix ×3';
 $('ver').textContent='VERSION '+VERSION+' · '+VDATE+' · '+VNOTE;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);

@@ -17,13 +17,13 @@ const HEROES = [
   { id: 'nyx', name: 'Nyx', title: "L'Invocatrice", role: 'Soutien · invocations', color: '#6ff0ff', hp: 85, speed: 66, dmg: 0.95, armor: 0, weapon: 'wisp', range: 140, stars: { PV: 2, Vitesse: 3, 'Dégâts': 2, 'Portée': 3 },
     passive: "Lien d'âme : chaque ennemi tué peut invoquer un follet temporaire (10 s) qui lui rend 2 PV." },
   { id: 'aldric', name: 'Aldric', title: 'Le Paladin', role: 'Soigneur · corps à corps', color: '#ffe08a', hp: 130, speed: 58, dmg: 1, armor: 1, weapon: 'hammer', range: 95, stars: { PV: 4, Vitesse: 3, 'Dégâts': 3, 'Portée': 1 },
-    passive: 'Aura de foi : lui et ses alliés proches régénèrent 1 PV par seconde.', unlock: { world: 'w1', price: 500 } },
+    passive: 'Aura de foi : lui et ses alliés proches régénèrent 1 PV par seconde.', unlock: { world: 'w1', price: 1500 } },
   { id: 'ysolde', name: 'Ysolde', title: 'La Mage de glace', role: 'Contrôle · à distance', color: '#9ad8ff', hp: 80, speed: 64, dmg: 1.1, armor: 0, weapon: 'frost', range: 165, stars: { PV: 2, Vitesse: 3, 'Dégâts': 4, 'Portée': 4 },
-    passive: 'Cœur de glace : les ennemis ralentis subissent +25 % de dégâts.', unlock: { world: 'w2', price: 500 } },
+    passive: 'Cœur de glace : les ennemis ralentis subissent +25 % de dégâts.', unlock: { world: 'w2', price: 1500 } },
   { id: 'malric', name: 'Malric', title: 'Le Nécromancien', role: 'Invocations · mi-distance', color: '#8aff9a', hp: 85, speed: 62, dmg: 1, armor: 0, weapon: 'souls', range: 150, stars: { PV: 2, Vitesse: 3, 'Dégâts': 3, 'Portée': 3 },
-    passive: "Moisson d'âmes : +3 % de dégâts par serviteur squelette actif.", unlock: { world: 'w3', price: 800 } },
+    passive: "Moisson d'âmes : +3 % de dégâts par serviteur squelette actif.", unlock: { world: 'w3', price: 2400 } },
   { id: 'hrolf', name: 'Hrolf', title: 'Le Berserker', role: 'Brute · corps à corps', color: '#ff8a5a', hp: 140, speed: 72, dmg: 1.1, armor: 0, weapon: 'cleave', range: 75, stars: { PV: 5, Vitesse: 4, 'Dégâts': 4, 'Portée': 1 },
-    passive: 'Rage : jusqu\'à +80 % de dégâts quand sa vie baisse, et vol de vie sous 30 % de PV.', unlock: { world: 'w3', price: 800 } },
+    passive: 'Rage : jusqu\'à +80 % de dégâts quand sa vie baisse, et vol de vie sous 30 % de PV.', unlock: { world: 'w3', price: 2400 } },
 ];
 const HERO_IDS = HEROES.map(h => h.id);
 // Reliques : trouvées dans les coffres de boss (une par joueur)
@@ -51,19 +51,19 @@ const WEAPONS = {
   cleave: { name: 'Hache double', lv: ['Un grand coup de hache en arc devant toi.', 'Plus de dégâts.', 'Arc plus large.', 'Plus de dégâts, plus rapide.', 'Plus de dégâts, arc plus large.'], evo: 'Tourbillon sanglant', evoD: 'Tourbillon tout autour de toi qui te soigne à chaque ennemi touché.', combo: 'force' },
   chain: { name: "Chaîne d'éclairs", lv: ["Un éclair frappe l'ennemi le plus proche puis rebondit sur 2 autres.", '+1 rebond.', 'Plus de dégâts.', '+1 rebond.', '+1 rebond, plus de dégâts.'], evo: 'Orage en chaîne', evoD: 'Deux chaînes qui rebondissent 10 fois.', combo: 'trefle' },
 };
-// Boutique : améliorations permanentes achetées avec l'or
+// Boutique : améliorations permanentes achetées avec l'or (hero: 1 = propre à chaque héros, sinon pour tout le compte)
 const SHOP = {
-  hp: { name: 'Vitalité', d: '+10 PV max', max: 5, cost: [50, 100, 180, 280, 400] },
-  dmg: { name: 'Puissance', d: '+5 % de dégâts', max: 5, cost: [60, 120, 200, 300, 450] },
-  spd: { name: 'Agilité', d: '+3 % de vitesse', max: 5, cost: [40, 80, 140, 220, 320] },
-  regen: { name: 'Régénération', d: '+0,15 PV par seconde', max: 3, cost: [100, 200, 350] },
-  magnet: { name: 'Attraction', d: '+15 % de rayon de ramassage', max: 3, cost: [40, 90, 160] },
-  crit: { name: 'Précision', d: '+2 % de coups critiques', max: 5, cost: [60, 120, 200, 300, 420] },
-  armor: { name: 'Endurance', d: '+1 armure', max: 3, cost: [150, 300, 500] },
-  xp: { name: 'Sagesse', d: "+5 % d'expérience", max: 5, cost: [80, 160, 260, 380, 520] },
-  gold: { name: 'Fortune', d: "+10 % d'or gagné", max: 5, cost: [60, 120, 200, 300, 420] },
-  reroll: { name: 'Marchandage', d: '−15 % sur le prix des relances payantes', max: 3, cost: [120, 240, 400] },
-  revive: { name: 'Seconde chance', d: 'Te relever seul une fois par partie', max: 1, cost: [600] },
+  hp: { hero: 1, name: 'Vitalité', d: '+10 PV max', max: 5, cost: [150, 300, 540, 840, 1200] },
+  dmg: { hero: 1, name: 'Puissance', d: '+5 % de dégâts', max: 5, cost: [180, 360, 600, 900, 1350] },
+  spd: { hero: 1, name: 'Agilité', d: '+3 % de vitesse', max: 5, cost: [120, 240, 420, 660, 960] },
+  regen: { hero: 1, name: 'Régénération', d: '+0,15 PV par seconde', max: 3, cost: [300, 600, 1050] },
+  magnet: { hero: 1, name: 'Attraction', d: '+15 % de rayon de ramassage', max: 3, cost: [120, 270, 480] },
+  crit: { hero: 1, name: 'Précision', d: '+2 % de coups critiques', max: 5, cost: [180, 360, 600, 900, 1260] },
+  armor: { hero: 1, name: 'Endurance', d: '+1 armure', max: 3, cost: [450, 900, 1500] },
+  xp: { name: 'Sagesse', d: "+5 % d'expérience", max: 5, cost: [240, 480, 780, 1140, 1560] },
+  gold: { name: 'Fortune', d: "+10 % d'or gagné", max: 5, cost: [180, 360, 600, 900, 1260] },
+  reroll: { name: 'Marchandage', d: '−15 % sur le prix des relances payantes', max: 3, cost: [360, 720, 1200] },
+  revive: { name: 'Seconde chance', d: 'Te relever seul une fois par partie', max: 1, cost: [1800] },
 };
 function cleanMeta(m) { const o = {}; for (const k in SHOP) { const v = Math.floor(+(m && m[k]) || 0); o[k] = Math.max(0, Math.min(SHOP[k].max, v)); } o.mast = Math.max(1, Math.min(10, Math.floor(+(m && m.mast) || 1))); return o; }
 // Maîtrise des héros : XP cumulée par héros -> niveau 1 à 10, avec bonus
@@ -157,7 +157,7 @@ const DIFFS = [{ id: 0, name: 'Normal', hp: 1, dmg: 1, gold: 1, spawn: 1, d: 'Le
 const WAVES_PER_ZONE = 10, LAST_WAVE = 25;
 // vague dans le cycle (1..25) ; changement de zone après les boss des vagues 10 et 20, boss final à la 25
 const wcyc = w => ((w - 1) % LAST_WAVE) + 1, isGate = w => wcyc(w) === 10 || wcyc(w) === 20;
-const SKINS = [{ id: 'base', name: 'Originale', price: 0 }, { id: 'red', name: 'Écarlate', price: 300 }, { id: 'frost', name: 'Givre', price: 400 }, { id: 'shadow', name: 'Ombre', price: 500 }, { id: 'gold', name: 'Or royal', price: 0, ach: 'win_all' }, { id: 'emerald', name: 'Émeraude', price: 600 }, { id: 'santa', name: 'Père Noël', price: 0, ach: 'xmas' }];
+const SKINS = [{ id: 'base', name: 'Originale', price: 0 }, { id: 'red', name: 'Écarlate', price: 900 }, { id: 'frost', name: 'Givre', price: 1200 }, { id: 'shadow', name: 'Ombre', price: 1500 }, { id: 'gold', name: 'Or royal', price: 0, ach: 'win_all' }, { id: 'emerald', name: 'Émeraude', price: 1800 }, { id: 'santa', name: 'Père Noël', price: 0, ach: 'xmas' }];
 const MODS = [{ id: 'glass', name: 'Canon de verre', d: 'PV divisés par 2, dégâts doublés' }, { id: 'swarm', name: 'Nuée', d: '50 % de monstres en plus, or ×1,5' },
   { id: 'elites', name: 'Élite', d: "Trois fois plus d'élites" }, { id: 'fast', name: 'Frénésie', d: 'Monstres 25 % plus rapides' },
   { id: 'famine', name: 'Disette', d: 'Aucun cœur ni poulet ne tombe' }, { id: 'arsenal', name: 'Arsenal', d: 'Tu commences avec 2 armes de plus' }];
