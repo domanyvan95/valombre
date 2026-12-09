@@ -62,14 +62,14 @@ const SHOP = {
   armor: { name: 'Endurance', d: '+1 armure', max: 3, cost: [150, 300, 500] },
   xp: { name: 'Sagesse', d: "+5 % d'expérience", max: 5, cost: [80, 160, 260, 380, 520] },
   gold: { name: 'Fortune', d: "+10 % d'or gagné", max: 5, cost: [60, 120, 200, 300, 420] },
-  reroll: { name: 'Relance', d: '+1 relance des choix par partie', max: 3, cost: [120, 240, 400] },
+  reroll: { name: 'Marchandage', d: '−15 % sur le prix des relances payantes', max: 3, cost: [120, 240, 400] },
   revive: { name: 'Seconde chance', d: 'Te relever seul une fois par partie', max: 1, cost: [600] },
 };
 function cleanMeta(m) { const o = {}; for (const k in SHOP) { const v = Math.floor(+(m && m[k]) || 0); o[k] = Math.max(0, Math.min(SHOP[k].max, v)); } o.mast = Math.max(1, Math.min(10, Math.floor(+(m && m.mast) || 1))); return o; }
 // Maîtrise des héros : XP cumulée par héros -> niveau 1 à 10, avec bonus
 const MAST_XP = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200];
 const mastLevel = xp => { let l = 1; for (let i = 1; i < MAST_XP.length; i++) if (xp >= MAST_XP[i]) l = i + 1; return l; };
-const MAST_BONUS = [[2, '+3 % de dégâts'], [3, '+10 PV max'], [4, '+3 % de vitesse'], [5, '+5 % de portée'], [6, '+3 % de dégâts'], [7, '+10 PV max'], [8, "+5 % d'expérience"], [9, '+4 % de dégâts'], [10, 'Titre « Maître » et +1 relance']];
+const MAST_BONUS = [[2, '+3 % de dégâts'], [3, '+10 PV max'], [4, '+3 % de vitesse'], [5, '+5 % de portée'], [6, '+3 % de dégâts'], [7, '+10 PV max'], [8, "+5 % d'expérience"], [9, '+4 % de dégâts'], [10, 'Titre « Maître » et relances −20 %']];
 const PASSIVES = {
   coeur: { name: 'Cœur de chêne', d: '+20 PV max et soigne 20 PV.' },
   force: { name: 'Pierre de force', d: '+10 % de dégâts.' },
@@ -220,7 +220,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
   function addPlayer(id, name, heroId, meta, skin) { const H = HEROES.find(h => h.id === heroId) || HEROES[0], sp = SPAWN[G.players.length % 4];
     const p = { id, name: String(name || 'Joueur').slice(0, 14), H, hero: H.id, x: sp[0], y: sp[1], hp: 1, lvl: G.lvl, pending: 0, choices: null, chooseT: 0, weapons: {}, passives: {},
       dir: { x: 1, y: 0 }, face: 1, inv: 0, critBuff: 0, hits: 0, tempW: [], moving: false, evoDone: false, mx: 0, my: 0, dashCd: 0, dashT: 0, ddx: 0, ddy: 0, ivx: 0, ivy: 0, sm: 1, ice: false, afk: false, down: false, rev: 0, kills: 0, relics: [], dmgBy: {}, dmg: 0, taken: 0, healed: 0, revs: 0, skin: Math.max(0, Math.min(SKINS.length - 1, skin | 0)), meta: cleanMeta(meta) };
-    p.rerolls = p.meta.reroll + (p.meta.mast >= 10 ? 1 : 0); p.revives = p.meta.revive;
+    p.rrN = 0; p.revives = p.meta.revive;
     computeStats(p); p.hp = p.maxHp; p.weapons[H.weapon] = { lvl: 1, t: 0 };
     if (MOD === 'arsenal') { const o = Object.keys(WEAPONS).filter(k => k !== H.weapon).sort(() => Math.random() - .5).slice(0, 2); for (const k of o) p.weapons[k] = { lvl: 1, t: 0 }; }
     G.players.push(p); return p; }
@@ -471,8 +471,12 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     for (const id in PASSIVES) { const l = p.passives[id] || 0; if (l < 5) pool.push({ k: 'p', id, l, wt: l ? 2 : 1.2 }); }
     const out = evos.slice(0, 2); while (out.length < 3 && pool.length) { let s = 0; for (const c of pool) s += c.wt; let r = Math.random() * s, i = 0; for (; i < pool.length; i++) { r -= pool[i].wt; if (r <= 0) break; } const c = pool.splice(Math.min(i, pool.length - 1), 1)[0]; delete c.wt; out.push(c); }
     if (!out.length) out.push({ k: 'food' }); return out; }
-  function openChoices(p) { p.cs = (p.cs || 0) + 1; p.choices = (p.lvl >= 20 && !p.evoDone) ? [{ k: 'evo', id: p.H.weapon }] : rollChoices(p); p.chooseT = 20; SFX('level', p.id); }
-  function reroll(id) { const p = find(id); if (!p || !p.choices || p.rerolls <= 0 || p.choices[0].k === 'evo' && !p.choices[0].combo) return; p.rerolls--; p.cs++; p.choices = rollChoices(p); p.chooseT = 20; SFX('gem', p.id); }
+  // Relances : 3 par montée de niveau, la 1re gratuite, les suivantes payées avec l'or de la partie (prix selon la vague)
+  const MAX_RR = 3;
+  function rerollCost(p) { if (p.rrN <= 0) return 0; const base = (4 + G.wave * 1.5) * (p.rrN === 1 ? 1 : 2) * (1 - .15 * (p.meta.reroll || 0)) * ((p.meta.mast || 1) >= 10 ? .8 : 1); return Math.max(1, Math.round(base)); }
+  function openChoices(p) { p.rrN = 0; p.cs = (p.cs || 0) + 1; p.choices = (p.lvl >= 20 && !p.evoDone) ? [{ k: 'evo', id: p.H.weapon }] : rollChoices(p); p.chooseT = 20; SFX('level', p.id); }
+  function reroll(id) { const p = find(id); if (!p || !p.choices || p.rrN >= MAX_RR || p.choices[0].k === 'evo' && !p.choices[0].combo) return; const c = rerollCost(p);
+    if (G.gold < c) { EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: 'PAS ASSEZ D\'OR', c: '#ff9a9a' }); return; } G.gold -= c; p.rrN++; p.cs++; p.choices = rollChoices(p); p.chooseT = 20; SFX('gem', p.id); }
   function choose(id, i) { const p = find(id); if (!p || !p.choices) return; const c = p.choices[i | 0]; if (!c) return;
     if (c.k === 'w') { if (p.weapons[c.id]) p.weapons[c.id].lvl = Math.min(5, p.weapons[c.id].lvl + 1); else p.weapons[c.id] = { lvl: 1, t: 0 }; }
     else if (c.k === 'p') { p.passives[c.id] = Math.min(5, (p.passives[c.id] || 0) + 1); computeStats(p); if (c.id === 'coeur') heal(p, 20); }
@@ -605,7 +609,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const MOD = MODS.s
     EV({ k: 'banner', a: 'RENFORTS ENNEMIS !', b: "L'équipe adverse vous envoie " + made + ' monstres' }); EV({ k: 'shake', v: 4 }); SFX('boss'); }
   function report(p) { return { dmg: Math.round(p.dmg), taken: Math.round(p.taken), healed: Math.round(p.healed), revs: p.revs, by: Object.entries(p.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, Math.round(v)]) }; }
   function meState(id) { const p = find(id); if (!p) return null;
-    return { id, rg: Math.round(p.range * (p.hero === 'orin' ? 1 + .015 * p.lvl : 1)), rr: p.rerolls, dc: Math.max(0, Math.round(p.dashCd / (p.dashMax || 2.2) * 100)), rel: p.relics, lvl: G.lvl,  xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed,  kills: p.kills,
+    return { id, rg: Math.round(p.range * (p.hero === 'orin' ? 1 + .015 * p.lvl : 1)), rr: p.choices ? MAX_RR - p.rrN : 0, rc: p.choices ? rerollCost(p) : 0, gd: Math.floor(G.gold), dc: Math.max(0, Math.round(p.dashCd / (p.dashMax || 2.2) * 100)), rel: p.relics, lvl: G.lvl,  xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed,  kills: p.kills,
       w: Object.entries(p.weapons).map(([k, w]) => [k, w.lvl, w.evo ? 1 : 0]), ps: Object.entries(p.passives), ch: p.choices, cs: p.cs || 0, ct: p.choices ? Math.ceil(p.chooseT) : 0 }; }
 
   genTraps();
