@@ -180,6 +180,12 @@ input.code{width:130px;text-transform:uppercase;text-align:center;letter-spacing
 .pas{font-size:17px;color:var(--muted);line-height:1.1;margin-top:6px}
 .best{font-size:17px;color:var(--gold);margin-top:8px}
 .maps{display:flex;justify-content:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+#rotateGate{display:none;position:fixed;inset:0;z-index:100000;background:#0d0a12;color:var(--text);flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;touch-action:none}
+#rotateGate b{font-size:15px;color:var(--gold);text-shadow:3px 3px 0 var(--ink);line-height:1.5}#rotateGate p{font-size:22px;max-width:320px;line-height:1.1}#rotateGate small{font-size:16px;color:var(--muted);max-width:300px}
+.rgPhone{width:54px;height:92px;border:4px solid var(--gold);border-radius:9px;position:relative;animation:rgTurn 2.2s ease-in-out infinite;box-shadow:0 0 0 4px var(--ink)}
+.rgPhone i{position:absolute;left:50%;bottom:5px;width:10px;height:4px;margin-left:-5px;background:var(--gold);border-radius:2px}
+@keyframes rgTurn{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (orientation:portrait) and (pointer:coarse) and (max-width:900px){#rotateGate{display:flex}}
 .srvmsg{margin:-6px auto 10px;max-width:760px;text-align:center;font-size:19px;color:#ffe08a;background:rgba(36,27,48,.9);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--line);padding:4px 10px}
 .bdh{padding:2px 4px}.bdh img{width:24px;height:24px;image-rendering:pixelated;display:block}
 .mapb{display:flex;align-items:center;gap:10px;background:var(--panel);border:4px solid var(--ink);box-shadow:inset 0 0 0 3px var(--line),0 5px 0 #07050b;padding:6px 14px 6px 6px;cursor:pointer;color:var(--text);font:inherit;text-align:left;min-height:48px}
@@ -252,6 +258,7 @@ table.res img{width:24px;height:24px;image-rendering:pixelated;vertical-align:mi
 </style>
 </head>
 <body>
+<div id="rotateGate" role="dialog" aria-label="Tourne ton téléphone"><div class="rgPhone"><i></i></div><b class="px">TOURNE TON TÉLÉPHONE</b><p>Valombre se joue en mode paysage. Tourne ton téléphone sur le côté pour commencer.</p><button class="btn gold" id="bRotFs">Passer en plein écran</button><small>Si l'écran ne tourne pas, désactive le verrouillage de la rotation de ton téléphone.</small></div>
 <canvas id="c"></canvas>
 
 <div id="hud" class="hidden">
@@ -1700,13 +1707,18 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.11',VDATE='9 déc. 2026',VNOTE='menu épuré';
+const VERSION='3.12',VDATE='9 déc. 2026',VNOTE='menu épuré';
 $('ver').textContent='VERSION '+VERSION;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);
 requestAnimationFrame(loop);
 }
 </script>
+<script>(function(){const mq=matchMedia('(orientation:portrait) and (pointer:coarse) and (max-width:900px)');
+ const fs=()=>{const d=document.documentElement,r=d.requestFullscreen||d.webkitRequestFullscreen;try{const p=r&&r.call(d);Promise.resolve(p).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(e){}};
+ document.getElementById('bRotFs').addEventListener('click',fs);
+ const chk=()=>{if(mq.matches&&typeof state!=='undefined'&&state==='play'&&typeof openPause==='function'&&$('pause').classList.contains('hidden'))openPause();};
+ (mq.addEventListener?mq.addEventListener('change',chk):mq.addListener(chk));})();</script>
 <script>if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});</script>
 </body>
 </html>
