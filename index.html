@@ -1577,15 +1577,18 @@ function storyEnd(SD){const nx=STORIES[STORIES.findIndex(s=>s.hero===SD.hero)+1]
 function storySave(){if(!SS||!game)return;{const p=game.G.players[0],k=p?p.kills|0:0;if(k>(SS.pk|0)){petCredit(k-(SS.pk|0),Math.floor(Math.max(0,VC.MAPS.findIndex(m=>m.id===SS.C.biome))/3));SS.pk=k;}}const rec=storyRec(SS.hero);rec.ch=SS.ci;rec.q=SS.qi;rec.st=game.storyState(1);rec.lit=SS.lit.slice();rec.cp=SS.cp||game.G.cp;saveMeta();}
 function storyQuit(){if(SS&&game){creditGold();storySave();}STORY_ON=false;SS=null;SCN=null;$('scene').classList.add('hidden');}
 /* --- affichage en jeu : flèche d'objectif, zone à défendre, mini-carte --- */
+// la mini-carte se place juste sous les boutons vitesse / musique / pause (leur taille à l'écran dépend de l'appareil)
+let mmY=null;addEventListener('resize',()=>{mmY=null;});
+function mmTop(){if(mmY==null){const r=$('btns').getBoundingClientRect();mmY=r.height?Math.max(38,Math.ceil((r.bottom-OY)/SC)+4):38;if(mmY>AH-60)mmY=AH-60;}return mmY;}
 function drawStoryOverlay(t){if(!SS)return;const G=game.G,rt=SS.rt,p=G.players[0];if(!p)return;
  if(rt&&rt.q.t==='defend'){const q=rt.q;ctx.save();ctx.strokeStyle=`rgba(232,197,71,${.5+.2*Math.sin(t*.006)})`;ctx.setLineDash([4,4]);ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(Math.round(q.at[0]-cam.x),Math.round(q.at[1]-cam.y),q.r,q.r*.8,0,0,TAU);ctx.stroke();ctx.restore();}
  for(const k of G.pickups)if(k.t==='qitem'){const X=Math.round(k.x-cam.x),Y=Math.round(k.y-cam.y);if(X<-20||X>AW+20||Y<-20||Y>AH+20)continue;ctx.globalAlpha=.3+.2*Math.sin(t*.008);ctx.fillStyle='#9ae0ff';ctx.beginPath();ctx.arc(X,Y,10,0,TAU);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#9ae0ff';ctx.fillRect(X,Y-30-Math.round(Math.sin(t*.006)*3),1,14);}
  const tg=questTarget();if(tg){const X=tg[0]-cam.x,Y=tg[1]-cam.y,on=X>10&&X<AW-10&&Y>24&&Y<AH-10;
   if(on){const b=Math.round(Math.sin(t*.008)*3);ctx.fillStyle=K;ctx.fillRect(X-4,Y-34+b,9,7);ctx.fillStyle='#ffe080';ctx.fillRect(X-3,Y-33+b,7,2);ctx.fillRect(X-2,Y-31+b,5,2);ctx.fillRect(X-1,Y-29+b,3,1);}
-  else{const cx=AW/2,cy=AH/2,a=Math.atan2(Y-cy,X-cx),ex=clamp(cx+Math.cos(a)*1000,14,AW-14),ey=clamp(cy+Math.sin(a)*1000,40,AH-14),k2=Math.min((AW/2-14)/Math.abs(Math.cos(a)||1e-3),(AH/2-26)/Math.abs(Math.sin(a)||1e-3)),ax=cx+Math.cos(a)*k2,ay=cy+Math.sin(a)*k2;
+  else{const cx=AW/2,cy=AH/2,a=Math.atan2(Y-cy,X-cx),ex=clamp(cx+Math.cos(a)*1000,14,AW-14),ey=clamp(cy+Math.sin(a)*1000,40,AH-14),k2=Math.min((AW/2-14)/Math.abs(Math.cos(a)||1e-3),(AH/2-26)/Math.abs(Math.sin(a)||1e-3)),ax=cx+Math.cos(a)*k2,ay0=cy+Math.sin(a)*k2,ay=ax>AW-150&&ay0<mmTop()+52?mmTop()+52:ay0;
    ctx.save();ctx.translate(Math.round(ax),Math.round(ay));ctx.rotate(a);ctx.fillStyle=K;ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-6,-7);ctx.lineTo(-3,0);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.fillStyle=Math.floor(t/300)%2?'#ffe080':'#e8c547';ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-4,-5);ctx.lineTo(-2,0);ctx.lineTo(-4,5);ctx.closePath();ctx.fill();ctx.restore();}}
  // mini-carte
- const RG=SS.RG,MX=AW-70,MY=38;ctx.globalAlpha=.85;ctx.drawImage(RG.MM,MX,MY);ctx.globalAlpha=1;
+ const RG=SS.RG,MX=AW-70,MY=mmTop();ctx.globalAlpha=.85;ctx.drawImage(RG.MM,MX,MY);ctx.globalAlpha=1;
  RG.C.fires.forEach((f,i)=>{ctx.fillStyle=SS.lit.includes(i)?'#ff8a30':'#6a6470';ctx.fillRect(MX+Math.round(f[0]*RG.sx)-1,MY+Math.round(f[1]*RG.sy)-1,2,2);});
  if(tg&&Math.floor(t/300)%2){ctx.fillStyle='#ffe080';ctx.fillRect(MX+Math.round(tg[0]*RG.sx)-1,MY+Math.round(tg[1]*RG.sy)-1,3,3);}
  if(G.boss){ctx.fillStyle='#ff3a3a';ctx.fillRect(MX+Math.round(G.boss.x*RG.sx)-1,MY+Math.round(G.boss.y*RG.sy)-1,3,3);}
@@ -1737,7 +1740,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.18',VDATE='9 déc. 2026',VNOTE='menu épuré';
+const VERSION='3.19',VDATE='9 déc. 2026',VNOTE='menu épuré';
 $('ver').textContent='VERSION '+VERSION;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);
