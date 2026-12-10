@@ -1559,7 +1559,7 @@ function storyTick(dt){if(!SS||!SS.rt||pausedLocal||curChoices)return;const G=ga
  else if(q.t==='defend'){if(d<q.r)rt.t+=dt;game.storyCfg({dens:d<q.r+60?q.dens:Math.round(lerpQ(SS.C.dens,SS.qi,SS.C.quests.length))});done=rt.t>=q.dur;}
  else if(q.t==='kill')done=G.kills-rt.k0>=q.n;
  else if(q.t==='collect')done=(G.qItems[rt.tag]|0)>=rt.n;
- else if(q.t==='mini'||q.t==='boss'){if(!rt.sp&&d<270){rt.sp=1;const L=Math.min(60,G.lvl),dps=70*Math.exp(.0755*(L-29)),hpAbs=Math.round(dps*(q.t==='boss'?(70+10*SS.ci)*(q.boss==='f_lord'?.8:q.boss==='b_lich'?.3:1):30+5*SS.ci));
+ else if(q.t==='mini'||q.t==='boss'){if(!rt.sp&&d<270){rt.sp=1;{const cp={x:Math.round(p.x),y:Math.round(p.y)};game.storyCfg({cp});SS.cp=cp;}const L=Math.min(60,G.lvl),dps=70*Math.exp(.0755*(L-29)),hpAbs=Math.round(dps*(q.t==='boss'?(60+8*SS.ci)*(q.boss==='f_lord'?.8:q.boss==='b_lich'?.3:1):26+4*SS.ci));
    game.storyCfg({dens:Math.round(lerpQ(SS.C.dens,SS.qi,SS.C.quests.length)*.5)});game.spawnQ(q.t==='boss'?{boss:q.boss,name:q.name,x:q.at[0],y:q.at[1],hpAbs,tag:rt.tag}:{mini:1,type:q.type,name:q.name,x:q.at[0],y:q.at[1],hpAbs,tag:rt.tag});}
   done=(G.tagKills[rt.tag]|0)>=1;}
  if(done)questDone();}
@@ -1740,7 +1740,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.19',VDATE='9 déc. 2026',VNOTE='menu épuré';
+const VERSION='3.20',VDATE='9 déc. 2026',VNOTE='menu épuré';
 $('ver').textContent='VERSION '+VERSION;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);

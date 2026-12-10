@@ -9,21 +9,21 @@ const R = Math.round;
 const AW = 480, AH = 272, ARW = 720, ARH = 408, CX = 360, CY = 212, IN = { x0: 16, x1: 704, y0: 32, y1: 392 }, IN0 = Object.assign({}, IN);
 
 const HEROES = [
-  { id: 'brakk', name: 'Brakk', title: 'Le Rempart', role: 'Tank · corps à corps', color: '#ff7a62', hp: 150, speed: 54, dmg: 1, armor: 2, weapon: 'shield', range: 60, stars: { PV: 5, Vitesse: 2, 'Dégâts': 3, 'Portée': 1 },
+  { id: 'brakk', name: 'Brakk', title: 'Le Rempart', role: 'Tank · corps à corps', color: '#ff7a62', hp: 150, speed: 54, dmg: 1, armor: 2, weapon: 'shield', range: 45, stars: { PV: 5, Vitesse: 2, 'Dégâts': 3, 'Portée': 1 },
     passive: 'Peau de pierre : −20 % de dégâts reçus. Tous les 6 coups encaissés, une onde de choc repousse les ennemis.' },
-  { id: 'kaia', name: 'Kaïa', title: 'La Lame', role: 'Combattante rapide', color: '#c894f0', hp: 75, speed: 88, dmg: 1.25, armor: 0, weapon: 'dagger', range: 80, stars: { PV: 2, Vitesse: 5, 'Dégâts': 4, 'Portée': 2 },
+  { id: 'kaia', name: 'Kaïa', title: 'La Lame', role: 'Combattante rapide', color: '#c894f0', hp: 75, speed: 88, dmg: 1.25, armor: 0, weapon: 'dagger', range: 60, stars: { PV: 2, Vitesse: 5, 'Dégâts': 4, 'Portée': 2 },
     passive: "Esquive : 15 % de chances d'éviter un coup. Après une esquive, ses coups sont critiques pendant 1,5 s." },
-  { id: 'orin', name: 'Orin', title: "L'Archer runique", role: 'Tireur à distance', color: '#9ad866', hp: 100, speed: 66, dmg: 1.15, armor: 0, weapon: 'arrow', range: 135, stars: { PV: 3, Vitesse: 3, 'Dégâts': 4, 'Portée': 5 },
+  { id: 'orin', name: 'Orin', title: "L'Archer runique", role: 'Tireur à distance', color: '#9ad866', hp: 100, speed: 66, dmg: 1.15, armor: 0, weapon: 'arrow', range: 100, stars: { PV: 3, Vitesse: 3, 'Dégâts': 4, 'Portée': 5 },
     passive: 'Œil de faucon : +3 % de critique par niveau (max 60 %) et portée qui grandit à chaque niveau (+40 % au maximum).' },
-  { id: 'nyx', name: 'Nyx', title: "L'Invocatrice", role: 'Soutien · invocations', color: '#6ff0ff', hp: 85, speed: 66, dmg: 0.95, armor: 0, weapon: 'wisp', range: 100, stars: { PV: 2, Vitesse: 3, 'Dégâts': 2, 'Portée': 3 },
+  { id: 'nyx', name: 'Nyx', title: "L'Invocatrice", role: 'Soutien · invocations', color: '#6ff0ff', hp: 85, speed: 66, dmg: 0.95, armor: 0, weapon: 'wisp', range: 75, stars: { PV: 2, Vitesse: 3, 'Dégâts': 2, 'Portée': 3 },
     passive: "Lien d'âme : chaque ennemi tué peut invoquer un follet temporaire (10 s) qui lui rend 2 PV." },
-  { id: 'aldric', name: 'Aldric', title: 'Le Paladin', role: 'Soigneur · corps à corps', color: '#ffe08a', hp: 130, speed: 58, dmg: 1, armor: 1, weapon: 'hammer', range: 70, stars: { PV: 4, Vitesse: 3, 'Dégâts': 3, 'Portée': 1 },
+  { id: 'aldric', name: 'Aldric', title: 'Le Paladin', role: 'Soigneur · corps à corps', color: '#ffe08a', hp: 130, speed: 58, dmg: 1, armor: 1, weapon: 'hammer', range: 55, stars: { PV: 4, Vitesse: 3, 'Dégâts': 3, 'Portée': 1 },
     passive: 'Aura de foi : lui et ses alliés proches régénèrent 1 PV par seconde.', unlock: { world: 'w1', price: 7500 } },
-  { id: 'ysolde', name: 'Ysolde', title: 'La Mage de glace', role: 'Contrôle · à distance', color: '#9ad8ff', hp: 80, speed: 64, dmg: 1.1, armor: 0, weapon: 'frost', range: 115, stars: { PV: 2, Vitesse: 3, 'Dégâts': 4, 'Portée': 4 },
+  { id: 'ysolde', name: 'Ysolde', title: 'La Mage de glace', role: 'Contrôle · à distance', color: '#9ad8ff', hp: 80, speed: 64, dmg: 1.1, armor: 0, weapon: 'frost', range: 85, stars: { PV: 2, Vitesse: 3, 'Dégâts': 4, 'Portée': 4 },
     passive: 'Cœur de glace : les ennemis ralentis subissent +25 % de dégâts.', unlock: { world: 'w2', price: 7500 } },
-  { id: 'malric', name: 'Malric', title: 'Le Nécromancien', role: 'Invocations · mi-distance', color: '#8aff9a', hp: 85, speed: 62, dmg: 1, armor: 0, weapon: 'souls', range: 105, stars: { PV: 2, Vitesse: 3, 'Dégâts': 3, 'Portée': 3 },
+  { id: 'malric', name: 'Malric', title: 'Le Nécromancien', role: 'Invocations · mi-distance', color: '#8aff9a', hp: 85, speed: 62, dmg: 1, armor: 0, weapon: 'souls', range: 80, stars: { PV: 2, Vitesse: 3, 'Dégâts': 3, 'Portée': 3 },
     passive: "Moisson d'âmes : +3 % de dégâts par serviteur squelette actif.", unlock: { world: 'w3', price: 12000 } },
-  { id: 'hrolf', name: 'Hrolf', title: 'Le Berserker', role: 'Brute · corps à corps', color: '#ff8a5a', hp: 140, speed: 72, dmg: 1.1, armor: 0, weapon: 'cleave', range: 55, stars: { PV: 5, Vitesse: 4, 'Dégâts': 4, 'Portée': 1 },
+  { id: 'hrolf', name: 'Hrolf', title: 'Le Berserker', role: 'Brute · corps à corps', color: '#ff8a5a', hp: 140, speed: 72, dmg: 1.1, armor: 0, weapon: 'cleave', range: 42, stars: { PV: 5, Vitesse: 4, 'Dégâts': 4, 'Portée': 1 },
     passive: 'Rage : jusqu\'à +80 % de dégâts quand sa vie baisse, et vol de vie sous 30 % de PV.', unlock: { world: 'w3', price: 12000 } },
 ];
 const HERO_IDS = HEROES.map(h => h.id);
@@ -380,7 +380,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
     for (let k = 0; k < 3 && n < G.dens; k++) { const a = rnd(TAU), d = rnd(250, 330), x = clamp(p0.x + Math.cos(a) * d, IN.x0 + 10, IN.x1 - 10), y = clamp(p0.y + Math.sin(a) * d * .8, IN.y0 + 10, IN.y1 - 10);
       if (G.players.some(p => Math.hypot(p.x - x, p.y - y) < 190)) continue; G.portals.push({ x, y, type: pickType(), t: .8, m: .8, elite: G.vt > 60 && Math.random() < .012 }); n++; } }
   function storyRespawn() { G.deaths++; const c = G.cp; G.enemies = G.enemies.filter(e => e.tag || e.boss || e.mini ? Math.hypot(e.x - c.x, e.y - c.y) > 260 || (e.boss || e.mini) : Math.hypot(e.x - c.x, e.y - c.y) > 300); G.eprojs = []; G.portals = [];
-    for (const b of [G.boss, G.mini]) if (b && !b.dead) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * .25);
+    for (const b of [G.boss, G.mini]) if (b && !b.dead) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * .1);
     for (const p of G.players) { p.down = false; p.hp = p.maxHp; p.inv = 3; p.x = c.x + rnd(-10, 10); p.y = c.y + rnd(-10, 10); p.rev = 0; }
     EV({ k: 'banner', a: 'TU TE RELÈVES…', b: 'Retour au dernier feu de camp' }); SFX('heal'); }
   // apparition commandée par l'histoire : { type, x, y, elite, mini, boss (id de BOSSES), tag, hp (multiplicateur) }
