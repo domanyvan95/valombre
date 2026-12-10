@@ -454,6 +454,7 @@ h1.title{text-transform:lowercase}h1.title::first-letter{text-transform:uppercas
     <label class="ck"><input type="checkbox" id="oNums"> Afficher les chiffres de dégâts</label>
     <label class="ck"><input type="checkbox" id="oRange"> Afficher ma portée d'attaque (cercle)</label>
     <label class="ck"><input type="checkbox" id="oSmooth"> Graphismes lissés (moins pixelisés)</label>
+    <label class="ck"><input type="checkbox" id="oFs"> Plein écran automatique (téléphone)</label>
     <label class="ck"><input type="checkbox" id="oLight"> Éclairage dynamique (ombres et lumières)</label>
     <label class="ck"><input type="checkbox" id="oGlow"> Lueurs et couleurs vives</label>
     <label class="ck"><input type="checkbox" id="oFxC"> Effets de combat (étincelles, explosions)</label>
@@ -2444,7 +2445,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);autoQ(t-last);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.24',VDATE='10 déc. 2026',VNOTE='nouvelle interface';
+const VERSION='3.25',VDATE='10 déc. 2026',VNOTE='plein écran automatique';
 $('ver').textContent='VERSION '+VERSION;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);
@@ -2456,6 +2457,13 @@ window.VG={get state(){return state;},VERSION,srvMsg,openPause,isPaused:()=>!$('
 <script>(function(){const mq=matchMedia('(orientation:portrait) and (pointer:coarse) and (max-width:900px)');
  const fs=()=>{const d=document.documentElement,r=d.requestFullscreen||d.webkitRequestFullscreen;try{const p=r&&r.call(d);Promise.resolve(p).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(e){}};
  document.getElementById('bRotFs').addEventListener('click',fs);
+ // plein écran automatique sur téléphone : au premier toucher (le navigateur l'exige), et de nouveau après chaque rechargement ou sortie
+ const touch=matchMedia('(pointer:coarse)').matches,standalone=matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches||navigator.standalone;
+ const fsOn=()=>{try{return localStorage.getItem('valombre_fs')!=='0';}catch(e){return true;}};
+ const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+ const auto=()=>{if(touch&&!standalone&&fsOn()&&!isFs())fs();};
+ document.addEventListener('pointerup',auto,true);document.addEventListener('touchend',auto,true);
+ const ck=document.getElementById('oFs');if(ck){ck.checked=fsOn();ck.addEventListener('change',()=>{try{localStorage.setItem('valombre_fs',ck.checked?'1':'0');}catch(e){}if(ck.checked)fs();else if(isFs()){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document);}catch(e){}}});}
  const chk=()=>{const V=window.VG;if(mq.matches&&V&&V.state==='play'&&!V.isPaused())V.openPause();};
  (mq.addEventListener?mq.addEventListener('change',chk):mq.addListener(chk));})();</script>
 <script>/* mise à jour automatique : si le serveur a une version plus récente, le jeu se recharge (au menu seulement) */
