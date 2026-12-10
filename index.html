@@ -315,7 +315,8 @@ h1.title{font-family:'Valombre Titre','Press Start 2P',serif;font-size:clamp(34p
 h1.title{text-transform:lowercase}h1.title::first-letter{text-transform:uppercase}
 @media (max-width:1100px){#zoneL{display:none}}
 #wave,#hpT{white-space:nowrap}
-.slot img,.choice .ic img,.kit img,.dmgr img,.wpn img{image-rendering:auto}#hpT{overflow:hidden}
+.slot img,.choice .ic img,.kit img,.dmgr img,.wpn img{image-rendering:auto}
+#goldv img,#kills img{image-rendering:auto;width:18px;height:18px}.coinic{width:22px;height:22px;vertical-align:-4px}.coinic:not([src]){display:none}#hpT{overflow:hidden}
 @media (max-width:900px){#wave{font-size:8px}#hpbar,#xpbar{width:118px}#inv{left:80px;top:58px}#topline{top:4px;padding:3px 12px}#hpPor{width:42px;height:42px;margin:7px}#hpPor img{width:54px;height:54px}}
 @media (max-width:720px){#topline{left:60%}}
 </style>
@@ -347,7 +348,7 @@ h1.title{text-transform:lowercase}h1.title::first-letter{text-transform:uppercas
     <p class="xmasn" id="xmasN"></p>
     <div class="pbar">
       <span class="pchip">👤 <b class="px" id="whoName">—</b></span>
-      <span class="pchip gold">🪙 <b class="px" id="whoGold">0</b></span>
+      <span class="pchip gold"><img class="coinic" alt=""> <b class="px" id="whoGold">0</b></span>
       <button class="ibtn" id="bFriends">👥 Amis</button><button class="ibtn" id="bOpts">⚙️ Options</button>
     </div>
     <p class="srvmsg hidden" id="srvMsg"></p>
@@ -2202,6 +2203,12 @@ addEventListener('pointerdown',e=>{if(state!=='play'||e.target.closest('button,i
 addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){joy.x=e.clientX;joy.y=e.clientY;}});
 const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null;};addEventListener('pointerup',endJoy);addEventListener('pointercancel',endJoy);
 $('skull').src=url(SKULL);$('coinI').src=url(IMG.coin);
+/* ---------- pièce d'or et crâne du HUD en dessin lisse (v3.28) ---------- */
+const COINART=`<defs><radialGradient id="g" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#e8c547"/><stop offset="1" stop-color="#9a6a12"/></radialGradient><radialGradient id="g2" cx=".65" cy=".7" r=".8"><stop offset="0" stop-color="#fff0a0"/><stop offset=".6" stop-color="#d8a828"/><stop offset="1" stop-color="#8a5a0a"/></radialGradient></defs><g stroke="#1b1424" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><circle cx="50" cy="50" r="42" fill="url(#g)"/><circle cx="50" cy="50" r="30" fill="url(#g2)" stroke="#9a6a12" stroke-width="4"/><path d="M34 40 L40 62 L50 50 L60 62 L66 40 L58 48 L50 36 L42 48 Z" fill="#fff0a0" stroke="#9a6a12" stroke-width="3.5"/><path d="M22 36 Q30 18 50 14" fill="none" stroke="#fff" stroke-width="6" opacity=".7"/></g>`,SKULLART=`<defs><radialGradient id="b" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#ece4d0"/><stop offset="1" stop-color="#a89c84"/></radialGradient></defs><g stroke="#1b1424" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="M14 44 Q14 8 50 8 Q86 8 86 44 Q86 60 74 66 L74 84 L26 84 L26 66 Q14 60 14 44 Z" fill="url(#b)"/><path d="M26 42 Q38 32 46 44 Q42 60 32 58 Q22 54 26 42 Z M74 42 Q62 32 54 44 Q58 60 68 58 Q78 54 74 42 Z" fill="#1b1424"/><path d="M46 68 L50 60 L54 68 Z" fill="#1b1424"/><path d="M38 84 v-10 M50 84 v-10 M62 84 v-10" stroke-width="5"/><path d="M24 30 Q32 16 46 14" fill="none" stroke="#fff" stroke-width="5" opacity=".7"/></g>`;let COINURL=null;
+function svgImg(body,cb){const im=new Image();im.onload=()=>cb(im);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">${body}</svg>`);}
+svgImg(COINART,im=>{try{const c=mk(IMG.coin.width*16,IMG.coin.height*16),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);IMG.coin._hd=c;
+ const u=mk(64,64),ux=u.getContext('2d');ux.imageSmoothingQuality='high';ux.drawImage(im,0,0,64,64);COINURL=u.toDataURL();ICONURL.coin=COINURL;$('coinI').src=COINURL;document.querySelectorAll('.coinic').forEach(e=>e.src=COINURL);}catch(e){}});
+svgImg(SKULLART,im=>{try{const u=mk(64,64),ux=u.getContext('2d');ux.imageSmoothingQuality='high';ux.drawImage(im,0,0,64,64);$('skull').src=u.toDataURL();}catch(e){}});
 
 /* ---------- progression (or, boutique, héros) ---------- */
 const META={gold:0,up:{},uph:{},heroes:[],wins:{},skins:[0],skin:0,ach:{},st:{},daily:{}};try{Object.assign(META,JSON.parse(localStorage.getItem('valombre_meta')||'{}'));}catch(e){}
@@ -2588,7 +2595,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);autoQ(t-last);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.27',VDATE='10 déc. 2026',VNOTE='icônes de sorts redessinées';
+const VERSION='3.28',VDATE='10 déc. 2026',VNOTE='pièce d\'or redessinée';
 $('ver').textContent='VERSION '+VERSION;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);
