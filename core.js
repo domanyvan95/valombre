@@ -9,21 +9,21 @@ const R = Math.round;
 const AW = 480, AH = 272, ARW = 720, ARH = 408, CX = 360, CY = 212, IN = { x0: 16, x1: 704, y0: 32, y1: 392 }, IN0 = Object.assign({}, IN);
 
 const HEROES = [
-  { id: 'brakk', name: 'Brakk', title: 'Le Rempart', role: 'Tank · corps à corps', color: '#ff7a62', hp: 150, speed: 54, dmg: 1, armor: 2, weapon: 'shield', range: 85, stars: { PV: 5, Vitesse: 2, 'Dégâts': 3, 'Portée': 1 },
+  { id: 'brakk', name: 'Brakk', title: 'Le Rempart', role: 'Tank · corps à corps', color: '#ff7a62', hp: 150, speed: 54, dmg: 1, armor: 2, weapon: 'shield', range: 60, stars: { PV: 5, Vitesse: 2, 'Dégâts': 3, 'Portée': 1 },
     passive: 'Peau de pierre : −20 % de dégâts reçus. Tous les 6 coups encaissés, une onde de choc repousse les ennemis.' },
-  { id: 'kaia', name: 'Kaïa', title: 'La Lame', role: 'Combattante rapide', color: '#c894f0', hp: 75, speed: 88, dmg: 1.25, armor: 0, weapon: 'dagger', range: 110, stars: { PV: 2, Vitesse: 5, 'Dégâts': 4, 'Portée': 2 },
+  { id: 'kaia', name: 'Kaïa', title: 'La Lame', role: 'Combattante rapide', color: '#c894f0', hp: 75, speed: 88, dmg: 1.25, armor: 0, weapon: 'dagger', range: 80, stars: { PV: 2, Vitesse: 5, 'Dégâts': 4, 'Portée': 2 },
     passive: "Esquive : 15 % de chances d'éviter un coup. Après une esquive, ses coups sont critiques pendant 1,5 s." },
-  { id: 'orin', name: 'Orin', title: "L'Archer runique", role: 'Tireur à distance', color: '#9ad866', hp: 100, speed: 66, dmg: 1.15, armor: 0, weapon: 'arrow', range: 190, stars: { PV: 3, Vitesse: 3, 'Dégâts': 4, 'Portée': 5 },
-    passive: 'Œil de faucon : +3 % de critique par niveau (max 60 %) et portée qui grandit à chaque niveau.' },
-  { id: 'nyx', name: 'Nyx', title: "L'Invocatrice", role: 'Soutien · invocations', color: '#6ff0ff', hp: 85, speed: 66, dmg: 0.95, armor: 0, weapon: 'wisp', range: 140, stars: { PV: 2, Vitesse: 3, 'Dégâts': 2, 'Portée': 3 },
+  { id: 'orin', name: 'Orin', title: "L'Archer runique", role: 'Tireur à distance', color: '#9ad866', hp: 100, speed: 66, dmg: 1.15, armor: 0, weapon: 'arrow', range: 135, stars: { PV: 3, Vitesse: 3, 'Dégâts': 4, 'Portée': 5 },
+    passive: 'Œil de faucon : +3 % de critique par niveau (max 60 %) et portée qui grandit à chaque niveau (+40 % au maximum).' },
+  { id: 'nyx', name: 'Nyx', title: "L'Invocatrice", role: 'Soutien · invocations', color: '#6ff0ff', hp: 85, speed: 66, dmg: 0.95, armor: 0, weapon: 'wisp', range: 100, stars: { PV: 2, Vitesse: 3, 'Dégâts': 2, 'Portée': 3 },
     passive: "Lien d'âme : chaque ennemi tué peut invoquer un follet temporaire (10 s) qui lui rend 2 PV." },
-  { id: 'aldric', name: 'Aldric', title: 'Le Paladin', role: 'Soigneur · corps à corps', color: '#ffe08a', hp: 130, speed: 58, dmg: 1, armor: 1, weapon: 'hammer', range: 95, stars: { PV: 4, Vitesse: 3, 'Dégâts': 3, 'Portée': 1 },
+  { id: 'aldric', name: 'Aldric', title: 'Le Paladin', role: 'Soigneur · corps à corps', color: '#ffe08a', hp: 130, speed: 58, dmg: 1, armor: 1, weapon: 'hammer', range: 70, stars: { PV: 4, Vitesse: 3, 'Dégâts': 3, 'Portée': 1 },
     passive: 'Aura de foi : lui et ses alliés proches régénèrent 1 PV par seconde.', unlock: { world: 'w1', price: 7500 } },
-  { id: 'ysolde', name: 'Ysolde', title: 'La Mage de glace', role: 'Contrôle · à distance', color: '#9ad8ff', hp: 80, speed: 64, dmg: 1.1, armor: 0, weapon: 'frost', range: 165, stars: { PV: 2, Vitesse: 3, 'Dégâts': 4, 'Portée': 4 },
+  { id: 'ysolde', name: 'Ysolde', title: 'La Mage de glace', role: 'Contrôle · à distance', color: '#9ad8ff', hp: 80, speed: 64, dmg: 1.1, armor: 0, weapon: 'frost', range: 115, stars: { PV: 2, Vitesse: 3, 'Dégâts': 4, 'Portée': 4 },
     passive: 'Cœur de glace : les ennemis ralentis subissent +25 % de dégâts.', unlock: { world: 'w2', price: 7500 } },
-  { id: 'malric', name: 'Malric', title: 'Le Nécromancien', role: 'Invocations · mi-distance', color: '#8aff9a', hp: 85, speed: 62, dmg: 1, armor: 0, weapon: 'souls', range: 150, stars: { PV: 2, Vitesse: 3, 'Dégâts': 3, 'Portée': 3 },
+  { id: 'malric', name: 'Malric', title: 'Le Nécromancien', role: 'Invocations · mi-distance', color: '#8aff9a', hp: 85, speed: 62, dmg: 1, armor: 0, weapon: 'souls', range: 105, stars: { PV: 2, Vitesse: 3, 'Dégâts': 3, 'Portée': 3 },
     passive: "Moisson d'âmes : +3 % de dégâts par serviteur squelette actif.", unlock: { world: 'w3', price: 12000 } },
-  { id: 'hrolf', name: 'Hrolf', title: 'Le Berserker', role: 'Brute · corps à corps', color: '#ff8a5a', hp: 140, speed: 72, dmg: 1.1, armor: 0, weapon: 'cleave', range: 75, stars: { PV: 5, Vitesse: 4, 'Dégâts': 4, 'Portée': 1 },
+  { id: 'hrolf', name: 'Hrolf', title: 'Le Berserker', role: 'Brute · corps à corps', color: '#ff8a5a', hp: 140, speed: 72, dmg: 1.1, armor: 0, weapon: 'cleave', range: 55, stars: { PV: 5, Vitesse: 4, 'Dégâts': 4, 'Portée': 1 },
     passive: 'Rage : jusqu\'à +80 % de dégâts quand sa vie baisse, et vol de vie sous 30 % de PV.', unlock: { world: 'w3', price: 12000 } },
 ];
 const HERO_IDS = HEROES.map(h => h.id);
@@ -558,7 +558,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
       if (ev) { w.spin = (w.spin || 0) + .2; for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + w.spin; shoot(p, { vx: Math.cos(a) * 250, vy: Math.sin(a) * 250, dmg, pierce, life: .75, img: 'dagger', r: 5 }); } }
       else { const n = [2, 2, 3, 3, 4][L - 1], tg = nearest(p.x, p.y, p.range * 1.1), base = tg ? Math.atan2(tg.y - p.y, tg.x - p.x) : Math.atan2(p.dir.y, p.dir.x);
         for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * .17; shoot(p, { vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, dmg, pierce, life: p.range * 1.1 / 240 + .05, img: 'dagger' }); } } },
-    arrow(p, w, dt) { const L = w.lvl, ev = w.evo, rm = p.hero === 'orin' ? 1 + .015 * p.lvl : 1; w.t -= dt;
+    arrow(p, w, dt) { const L = w.lvl, ev = w.evo, rm = p.hero === 'orin' ? Math.min(1.4, 1 + .01 * p.lvl) : 1; w.t -= dt;
       if (ev) { w.rain = (w.rain || 0) - dt; if (w.rain <= 0) { w.rain = .6 * p.cdMul; for (let i = 0; i < 3; i++) { const e = randomEnemy(p, p.range * 1.1); if (e) { EV({ k: 'fx', f: 'rain', x: R(e.x), y: R(e.y), l: .18 }); aoe(e.x, e.y, 12 * p.area, 22, 30, p); } } } }
       if (w.t > 0) return; const n = ev ? 5 : [1, 1, 2, 2, 3][L - 1], dmg = ev ? 30 : [12, 15, 15, 20, 23][L - 1], pierce = ev ? 6 : [2, 2, 3, 3, 4][L - 1];
       const tg = nearestN(p, n, p.range * 1.15 * rm); if (!tg.length) { w.t = .15; return; } w.t = (ev ? .7 : [.95, .9, .85, .78, .7][L - 1]) * p.cdMul;
@@ -768,7 +768,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
     EV({ k: 'banner', a: 'RENFORTS ENNEMIS !', b: "L'équipe adverse vous envoie " + made + ' monstres' }); EV({ k: 'shake', v: 4 }); SFX('boss'); }
   function report(p) { return { dmg: Math.round(p.dmg), taken: Math.round(p.taken), healed: Math.round(p.healed), revs: p.revs, sk: p.nSkill | 0, dsh: p.nDash | 0, ev: Object.keys(p.weapons).filter(k => p.weapons[k].evo), by: Object.entries(p.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, Math.round(v)]) }; }
   function meState(id) { const p = find(id); if (!p) return null;
-    return { id, rg: Math.round(p.range * (p.hero === 'orin' ? 1 + .015 * p.lvl : 1)), rr: p.choices ? p.rrN : 0, rc: p.choices ? rerollCost(p) : 0, gd: Math.floor(G.gold), dc: Math.max(0, Math.round(p.dashCd / (p.dashMax || 2.2) * 100)), sc: Math.max(0, Math.round(p.skCd / (SKILLS[p.hero] ? SKILLS[p.hero].cd : 10) * 100)), sct: Math.max(0, Math.ceil(p.skCd)), rage: p.rage > 0 ? 1 : 0, rel: p.relics, lvl: G.lvl,  xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed,  kills: p.kills,
+    return { id, rg: Math.round(p.range * (p.hero === 'orin' ? Math.min(1.4, 1 + .01 * p.lvl) : 1)), rr: p.choices ? p.rrN : 0, rc: p.choices ? rerollCost(p) : 0, gd: Math.floor(G.gold), dc: Math.max(0, Math.round(p.dashCd / (p.dashMax || 2.2) * 100)), sc: Math.max(0, Math.round(p.skCd / (SKILLS[p.hero] ? SKILLS[p.hero].cd : 10) * 100)), sct: Math.max(0, Math.ceil(p.skCd)), rage: p.rage > 0 ? 1 : 0, rel: p.relics, lvl: G.lvl,  xp: Math.floor(G.xp / G.xpNext * 100), xm: Math.round(xpMul(G.lvl) * 100) / 100, sp: p.speed,  kills: p.kills,
       w: Object.entries(p.weapons).map(([k, w]) => [k, w.lvl, w.evo ? 1 : 0]), ps: Object.entries(p.passives), ch: p.choices, cs: p.cs || 0, ct: p.choices ? Math.ceil(p.chooseT) : 0 }; }
 
   genTraps(); if (G.story) G.traps = [];
