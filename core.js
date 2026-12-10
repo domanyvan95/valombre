@@ -377,7 +377,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
     for (const e of G.enemies) if (!e.dead && !e.boss && !e.mini && !e.tag && Math.hypot(e.x - p0.x, e.y - p0.y) > 720) e.dead = true;
     for (const q of G.portals) { q.t -= dt; if (q.t <= 0) { q.dead = true; const e = makeEnemy(q.type, q.x, q.y); if (q.elite) mkElite(e); G.enemies.push(e); EV({ k: 'puff', x: R(q.x), y: R(q.y), c: '#b070ff', n: 6 }); } } G.portals = G.portals.filter(q => !q.dead);
     if (G.sT > 0) return; G.sT = .3; let n = G.portals.length; for (const e of G.enemies) if (!e.dead && !e.tag && !e.boss) n++;
-    for (let k = 0; k < 3 && n < G.dens; k++) { const a = rnd(TAU), d = rnd(250, 330), x = clamp(p0.x + Math.cos(a) * d, IN.x0 + 10, IN.x1 - 10), y = clamp(p0.y + Math.sin(a) * d * .8, IN.y0 + 10, IN.y1 - 10);
+    for (let k = 0; k < 3 && n < G.dens; k++) { const a = rnd(TAU), d = rnd(320, 390), x = clamp(p0.x + Math.cos(a) * d, IN.x0 + 10, IN.x1 - 10), y = clamp(p0.y + Math.sin(a) * d * .8, IN.y0 + 10, IN.y1 - 10);
       if (G.players.some(p => Math.hypot(p.x - x, p.y - y) < 190)) continue; G.portals.push({ x, y, type: pickType(), t: .8, m: .8, elite: G.vt > 60 && Math.random() < .012 }); n++; } }
   function storyRespawn() { G.deaths++; const c = G.cp; G.enemies = G.enemies.filter(e => e.tag || e.boss || e.mini ? Math.hypot(e.x - c.x, e.y - c.y) > 260 || (e.boss || e.mini) : Math.hypot(e.x - c.x, e.y - c.y) > 300); G.eprojs = []; G.portals = [];
     for (const b of [G.boss, G.mini]) if (b && !b.dead) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * .1);
