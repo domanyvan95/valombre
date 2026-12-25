@@ -25,6 +25,8 @@ const HEROES = [
     passive: "Moisson d'âmes : +3 % de dégâts par serviteur squelette actif.", unlock: { world: 'w3', price: 12000 } },
   { id: 'hrolf', name: 'Hrolf', title: 'Le Berserker', role: 'Brute · corps à corps', color: '#ff8a5a', hp: 140, speed: 72, dmg: 1.1, armor: 0, weapon: 'cleave', range: 42, stars: { PV: 5, Vitesse: 4, 'Dégâts': 4, 'Portée': 1 },
     passive: 'Rage : jusqu\'à +80 % de dégâts quand sa vie baisse, et vol de vie sous 30 % de PV.', unlock: { world: 'w3', price: 12000 } },
+  { id: 'esteban', name: 'Esteban', title: 'Le Samouraï', role: 'Duelliste · corps à corps', color: '#ff5a4a', hp: 115, speed: 76, dmg: 1.15, armor: 0, weapon: 'e_katana', range: 50, stars: { PV: 3, Vitesse: 4, 'Dégâts': 5, 'Portée': 1 },
+    passive: 'Parade : 12 % de chance de bloquer un coup et de riposter tout autour de lui.' },
 ];
 const HERO_IDS = HEROES.map(h => h.id);
 // Reliques : trouvées dans les coffres de boss (une par joueur)
@@ -102,6 +104,12 @@ const HVAR = [
   ['h_roar', 'hrolf', 'hammer', 'Cri de guerre', 'Un cri terrible blesse et repousse les ennemis autour de toi.', '', '', { col: '#ff7050', hm: 0, kb: 1.5 }, 'Cri du Ragnarök', 'Un cri immense accompagné de la foudre.'],
   ['h_thunder', 'hrolf', 'bolt', 'Marteau du tonnerre', 'La foudre de tes ancêtres frappe 2 ennemis au hasard.', 'éclair', 'éclairs', { col: '#a8d8ff', dm: 1.1 }, 'Colère du ciel', "Deux fois plus d'éclairs, plus forts et plus fréquents."],
   ['h_spear', 'hrolf', 'arrow', 'Javelot', 'Lance un javelot qui transperce les ennemis.', 'javelot', 'javelots', { col: '#d8b080', dm: 1.3, cm: 1.25 }, 'Pluie de javelots', '5 javelots et une pluie de lances.'],
+  ['e_katana', 'esteban', 'cleave', 'Coup de katana', 'Une entaille rapide en arc devant toi.', '', '', { col: '#f0f6ff', dm: 1.05, cm: .85 }, 'Iaijutsu', 'Entaille éclair tout autour de toi, qui te soigne.'],
+  ['e_wind', 'esteban', 'arrow', 'Lame de vent', 'Une vague tranchante qui traverse les ennemis.', 'lame', 'lames', { col: '#d8fff4', spr: 'ice', dm: 1.1 }, 'Tornade', '5 lames de vent qui fauchent tout.'],
+  ['e_flash', 'esteban', 'bolt', "Pas de l'éclair", 'Tu frappes en un éclair 2 ennemis au hasard.', 'frappe', 'frappes', { col: '#fff0a0', dm: .9 }, 'Foudre du ciel', 'Deux fois plus de frappes, plus fortes et plus fréquentes.'],
+  ['e_sakura', 'esteban', 'hammer', 'Tempête de sakura', 'Une onde de pétales blesse et repousse les ennemis autour de toi.', '', '', { col: '#ffb0d0', hm: 0, kb: 1.4 }, 'Hanami', 'Ondes immenses de pétales tranchants.'],
+  ['e_kunai', 'esteban', 'arrow', 'Kunaï', 'Lance des kunaïs à toute vitesse.', 'kunaï', 'kunaïs', { col: '#c8ccd8', spr: 'dagger', dm: .75, cm: .7 }, 'Pluie de kunaïs', 'Une rafale de kunaïs dans toutes les directions.'],
+  ['e_dragon', 'esteban', 'fire', 'Souffle du dragon', "Une boule de feu qui explose à l'impact.", 'boule', 'boules', { col: '#ff6a3a', dm: 1.05 }, 'Dragon céleste', 'Boules de feu géantes aux explosions immenses.'],
 ];
 for (const [id, hero, base, name, d, n, ns, o, evo, evoD] of HVAR)
   WEAPONS[id] = Object.assign({ hero, base, name, lv: [d, ...LVT[base](n, ns)], evo, evoD, combo: WEAPONS[base].combo }, o);
@@ -115,6 +123,7 @@ const SKILLS = {
   ysolde: { name: 'Hiver éternel', d: 'Gèle sur place tous les ennemis autour de toi pendant 3 s.', cd: 20 },
   malric: { name: 'Armée des morts', d: 'Relève 5 squelettes serviteurs d’un coup.', cd: 20 },
   hrolf: { name: 'Fureur berserk', d: '7 s de rage : +50 % de dégâts, +30 % de vitesse et vol de vie.', cd: 18 },
+  esteban: { name: 'Mille coupes', d: 'Intouchable un instant, tu tranches les 10 ennemis les plus proches.', cd: 14 },
 };
 // Compagnons : achetés en boutique, un seul à la fois. Chacun a 4 bonus, un par monde ; le bonus d'un monde monte
 // de niveau (0 à 10) avec les monstres tués dans ce monde quand le compagnon est équipé (seuils PET_XP).
@@ -348,6 +357,9 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
     else if (p.hero === 'ysolde') { query(p.x, p.y, 176, e => { if (d2(e, p.x, p.y) < 150 * 150) { e.frz = e.boss || e.mini ? 1 : 3; e.slow = Math.max(e.slow || 0, 5); hit(e, 25 * lv, {}, p); } }); EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: 150, l: .5, c: '#bff0ff' }); SFX('zap'); }
     else if (p.hero === 'malric') { for (let i = 0; i < 5; i++) { const a = i * TAU / 5; G.allies.push({ owner: p, x: clamp(p.x + Math.cos(a) * 20, IN.x0 + 8, IN.x1 - 8), y: clamp(p.y + Math.sin(a) * 16, IN.y0 + 8, IN.y1 - 8), life: 14, dmg: 14 * lv, t: 0, face: 1, evo: false });
       EV({ k: 'puff', x: R(p.x + Math.cos(a) * 20), y: R(p.y + Math.sin(a) * 16), c: '#8aff9a', n: 8 }); } SFX('heal', p.id); }
+    else if (p.hero === 'esteban') { p.inv = Math.max(p.inv, 1.2); const L = []; query(p.x, p.y, 180, e => { if (!e.dead && d2(e, p.x, p.y) < 170 * 170) L.push(e); }); L.sort((a, b) => d2(a, p.x, p.y) - d2(b, p.x, p.y));
+      for (const e of L.slice(0, 10)) { hit(e, 60 * lv, { kb: 140, fx: p.x, fy: p.y }, p); EV({ k: 'fx', f: 'ring', x: R(e.x), y: R(e.y), R: 14, l: .25, c: '#ffffff' }); EV({ k: 'puff', x: R(e.x), y: R(e.y), c: '#ff5a4a', n: 5 }); }
+      EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: 80, l: .35, c: '#ff5a4a' }); EV({ k: 'shake', v: 3 }); SFX('dash', p.id); }
     else if (p.hero === 'hrolf') { p.rage = 7; EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: 50, l: .4, c: '#ff5040' }); EV({ k: 'shake', v: 4 }); SFX('boom'); }
     curW = null; }
   function petUpdate(p, dt) { const q = p.pet, PT = PETS[q.k], lvs = (p.meta.pet.lv || []).reduce((a, b) => a + b, 0), dmg = (PT.melee ? 10 : 7) * (1 + .05 * lvs) * (1 + tS() / 600);
@@ -358,6 +370,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
     const dx = tx - q.x, dy = ty - q.y, d = Math.hypot(dx, dy); if (d > 220) { q.x = p.x; q.y = p.y; } else if (d > 2) { const m = Math.min(d, (PT.melee ? 150 : 115) * dt * (d > 60 ? 2 : 1)); q.x += dx / d * m; q.y += dy / d * m; if (Math.abs(dx) > 1) q.f = dx < 0 ? -1 : 1; } }
   function hurtPlayer(p, d) { if (p.inv > 0 || p.down || p.afk || p.dashT > 0 || (p.choices && !G.solo)) return;
     if (p.hero === 'kaia' && Math.random() < .15) { p.inv = .3; p.critBuff = 1.5; EV({ k: 'text', x: R(p.x), y: R(p.y - 16), s: 'ESQUIVE', c: '#c894f0' }); SFX('dodge', p.id); return; }
+    if (p.hero === 'esteban' && Math.random() < .12) { p.inv = .35; EV({ k: 'text', x: R(p.x), y: R(p.y - 16), s: 'PARADE', c: '#ff8a7a' }); const cw = curW; curW = 'parry'; WX = null; query(p.x, p.y, 70, e => { if (d2(e, p.x, p.y) < (44 + e.r) ** 2) hit(e, 26 * (1 + p.lvl / 25), { kb: 160, fx: p.x, fy: p.y }, p); }); curW = cw; EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: 44, l: .25, c: '#ffffff' }); SFX('dodge', p.id); return; }
     if (p.hero === 'brakk') { d *= .8; if (++p.hits >= 6) { p.hits = 0; shockwave(p); } }
     d = Math.max(1, d - p.armor); p.taken += d; p.hp -= d; p.inv = .5; EV({ k: 'hurt', p: p.id }); EV({ k: 'num', x: R(p.x), y: R(p.y - 14), v: R(d), c: 2 }); SFX('hurt', p.id);
     if (p.hp <= 0 && p.relics.includes('phoenix') && !p.phoenix) { p.phoenix = true; p.hp = p.maxHp; p.inv = 3; EV({ k: 'text', x: R(p.x), y: R(p.y - 18), s: 'PHÉNIX !', c: '#ffb040' }); EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: 50, l: .5, c: '#ffb040' }); SFX('level', p.id); return; }
