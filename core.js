@@ -29,6 +29,8 @@ const HEROES = [
     passive: 'Parade : 12 % de chance de bloquer un coup et de riposter tout autour de lui.' },
   { id: 'esclave', name: 'Esclave', title: 'Le Mendiant', role: 'Bagarreur · corps à corps', color: '#c89a5a', hp: 125, speed: 80, dmg: 1, armor: 1, weapon: 'x_chain', range: 46, stars: { PV: 4, Vitesse: 4, 'Dégâts': 3, 'Portée': 2 },
     passive: "Débrouillard : +20 % d'or et il attire les objets de plus loin." },
+  { id: 'burger', name: 'Burger', title: 'Le Roi du Fast-Food', role: 'Cuistot · polyvalent', color: '#ff6a3a', hp: 130, speed: 74, dmg: 1.05, armor: 0, weapon: 'f_spatula', range: 56, stars: { PV: 4, Vitesse: 3, 'Dégâts': 4, 'Portée': 3 },
+    passive: 'Menu XXL : il régénère 0,5 PV par seconde et chaque niveau gagné lui rend 10 PV.' },
 ];
 const HERO_IDS = HEROES.map(h => h.id);
 // Reliques : trouvées dans les coffres de boss (une par joueur)
@@ -117,6 +119,12 @@ const HVAR = [
   ['x_can', 'esclave', 'bomb', 'Canette cabossée', 'Lance une canette qui éclate sur les ennemis.', 'canette', 'canettes', { col: '#e05a4a' }, 'Pluie de canettes', 'Six canettes géantes retombent autour de toi.'],
   ['x_rats', 'esclave', 'chain', 'Rats affamés', 'Un rat mord un ennemi puis bondit sur 2 autres.', '', '', { col: '#b0988a', dm: .85, poison: 3 }, 'Nuée de rats', 'Deux nuées qui bondissent sur 10 ennemis.'],
   ['x_stink', 'esclave', 'hammer', 'Odeur insoutenable', 'Une onde puante blesse et ralentit les ennemis autour de toi.', '', '', { col: '#b8e050', hm: 0, slow: 1 }, 'Nuage pestilentiel', 'Ondes immenses qui empoisonnent.'],
+  ['f_spatula', 'burger', 'cleave', 'Coup de spatule', 'Un grand coup de spatule en arc devant toi.', '', '', { col: '#e8eef4', kb: 1.4 }, 'Spatule du Chef', 'La spatule tourne tout autour de toi et te soigne.'],
+  ['f_fries', 'burger', 'dagger', 'Frites volantes', "Lance des frites croustillantes vers l'ennemi le plus proche.", 'frite', 'frites', { col: '#ffd860', dm: .8 }, 'Pluie de frites', 'Des frites dans les 8 directions.'],
+  ['f_ketchup', 'burger', 'bomb', 'Bombe de ketchup', 'Lance une bombe de ketchup qui éclate et colle les ennemis.', 'bombe', 'bombes', { col: '#e8281e', slow: 1 }, 'Déluge de sauce', 'Six bombes de sauce géantes retombent autour de toi.'],
+  ['f_rings', 'burger', 'boomerang', "Rondelles d'oignon", "Une rondelle d'oignon part vers l'ennemi et revient.", 'rondelle', 'rondelles', { col: '#f0c070' }, 'Anneaux dorés', '4 grandes rondelles qui tournent autour de toi.'],
+  ['f_soda', 'burger', 'frost', 'Soda glacé', "Lance un jet de soda glacé qui blesse et ralentit l'ennemi.", 'jet', 'jets', { col: '#8ad8ff', spr: 'ice', dm: .95 }, 'Tempête de glaçons', 'Tempête de glaçons autour de toi.'],
+  ['f_grill', 'burger', 'fire', 'Steak brûlant', "Lance un steak grillé qui explose à l'impact.", 'steak', 'steaks', { col: '#ff7a30' }, 'Barbecue géant', 'Steaks géants aux explosions immenses.'],
   ['x_coin', 'esclave', 'dagger', 'Pièces volées', "Lance des piécettes vers l'ennemi le plus proche.", 'pièce', 'pièces', { col: '#ffd860', dm: .8 }, 'Fortune du mendiant', 'Des pièces dans les 8 directions.'],
 ];
 for (const [id, hero, base, name, d, n, ns, o, evo, evoD] of HVAR)
@@ -131,6 +139,7 @@ const SKILLS = {
   ysolde: { name: 'Hiver éternel', d: 'Gèle sur place tous les ennemis autour de toi pendant 3 s.', cd: 20 },
   malric: { name: 'Armée des morts', d: 'Relève 5 squelettes serviteurs d’un coup.', cd: 20 },
   hrolf: { name: 'Fureur berserk', d: '7 s de rage : +50 % de dégâts, +30 % de vitesse et vol de vie.', cd: 18 },
+  burger: { name: 'Menu Maxi', d: 'Il dévore un menu : il récupère 25 % de ses PV, gagne +50 % de dégâts pendant 5 s et lance des frites tout autour.', cd: 20 },
   esclave: { name: 'Chaînes brisées', d: 'Il fait tournoyer ses chaînes : tout autour de lui est frappé et repoussé, et il récupère 15 % de ses PV.', cd: 15 },
   esteban: { name: 'Mille coupes', d: 'Intouchable un instant, tu tranches les 10 ennemis les plus proches.', cd: 14 },
 };
@@ -218,6 +227,13 @@ const ETYPES = {
   sludge: { hp: 46, spd: 26, dmg: 9, xp: 4, r: 7, col: '#8ad040', h: 11 },
   canbot: { hp: 44, spd: 30, dmg: 9, xp: 4, r: 6, col: '#c84a3a', h: 14 },
   junkgolem: { hp: 250, spd: 20, dmg: 18, xp: 14, r: 10, col: '#8a7a5a', h: 18, kbRes: .25 },
+  fry: { hp: 12, spd: 56, dmg: 4, xp: 1, r: 5, col: '#f0c040', h: 9 },
+  nugget: { hp: 28, spd: 28, dmg: 6, xp: 2, r: 6, col: '#d89a40', h: 9 },
+  donut: { hp: 16, spd: 64, dmg: 5, xp: 2, r: 6, col: '#ff8ac0', h: 8 },
+  soda: { hp: 36, spd: 34, dmg: 8, xp: 4, r: 6, col: '#d8281e', h: 14 },
+  hotdog: { hp: 44, spd: 30, dmg: 9, xp: 3, r: 6, col: '#e08a50', h: 13 },
+  pizza: { hp: 42, spd: 34, dmg: 9, xp: 4, r: 6, col: '#f0c060', h: 12 },
+  megaburger: { hp: 270, spd: 20, dmg: 18, xp: 14, r: 10, col: '#c87a30', h: 16, kbRes: .25 },
 };
 const BOSSES = [
   { id: 'b_orc', name: 'Gorvak, le Roi Orc', sub: 'Il fonce droit sur vous !', hp: 900, spd: 30, dmg: 18, r: 20, sc: 3, h: 15, col: '#6fa04a' },
@@ -230,6 +246,7 @@ const BOSSES = [
   { id: 'f_lord', name: 'Morgrath, le Seigneur des Cendres', sub: 'Le maître des Terres de Cendrenoire !', hp: 2600, spd: 30, dmg: 24, r: 20, sc: 3, h: 22, col: '#ff6a20', final: true },
   { id: 'f_queen', name: 'Isveria, la Reine des Glaces', sub: 'La souveraine de Glacenoire !', hp: 2800, spd: 32, dmg: 24, r: 18, sc: 3, h: 22, col: '#9ae0ff', final: true },
   { id: 'f_levi', name: 'Abyssor, le Léviathan', sub: 'La terreur des profondeurs de Morne-Eau !', hp: 3000, spd: 30, dmg: 26, r: 22, sc: 3, h: 18, col: '#2a9a9a', final: true },
+  { id: 'f_burger', name: "Big Mégaburger, l'Ogre du Comptoir", sub: 'Le burger géant qui veut tout dévorer !', hp: 3400, spd: 28, dmg: 28, r: 24, sc: 3, h: 20, col: '#c87a30', final: true },
   { id: 'f_trash', name: 'Gargantas, le Roi des Ordures', sub: 'Le tas puant qui règne sur la Décharge !', hp: 3200, spd: 28, dmg: 27, r: 24, sc: 3, h: 20, col: '#7a8a3a', final: true },
 ];
 const NB_ROT = 5; // les 5 premiers boss tournent aux vagues 5, 10, 15, 20, 25
@@ -237,7 +254,7 @@ for (const B of BOSSES) ETYPES[B.id] = { hp: B.hp, spd: B.spd, dmg: B.dmg, xp: 0
 // mode d'attaque : corps à corps (par défaut), mi-distance ou longue distance (projectiles)
 const ATK = { skel: ['mid', 'bone'], spider: ['mid', 'spit'], wraith: ['long', 'orb'], imp: ['long', 'fire'], magma: ['mid', 'fire'], warorc: ['mid', 'rock'],
   frostskel: ['mid', 'snow'], icesprite: ['long', 'shard'], iceknight: ['mid', 'shard'],
-  merfolk: ['mid', 'water'], siren: ['long', 'water'], sludge: ['mid', 'spit'], canbot: ['mid', 'rock'], gull: ['long', 'spit'] };
+  merfolk: ['mid', 'water'], siren: ['long', 'water'], sludge: ['mid', 'spit'], canbot: ['mid', 'rock'], gull: ['long', 'spit'], soda: ['long', 'water'], pizza: ['mid', 'fire'] };
 for (const k in ATK) { ETYPES[k].atk = ATK[k][0]; ETYPES[k].pj = ATK[k][1]; }
 const ETYPE_IDS = Object.keys(ETYPES);
 // t = temps passé dans la zone (s)
@@ -272,6 +289,12 @@ const MAPS = [
     mix: t => [['sludge', 8], ['rat', 7], ['trashbag', 5], ['raccoon', t > 10 ? 5 : 2], ['gull', 3], ['junkgolem', t > 120 ? 3 : 1]] },
   { id: 'casse', name: 'La Casse', d: 'Carcasses de voitures, ferraille et barils', minion: 'canbot',
     mix: t => [['canbot', 8], ['raccoon', 6], ['sludge', 5], ['gull', 4], ['junkgolem', t > 60 ? 3 : 1], ['trashbag', 3]] },
+  { id: 'salle', name: 'Le Fast-Food', d: 'Carrelage, tables et plateaux', minion: 'fry',
+    mix: t => [['fry', t < 150 ? 10 : 3], ['nugget', t > 20 ? 7 : 0], ['donut', t > 55 ? 6 : 0], ['hotdog', t > 110 ? 7 : 0], ['soda', t > 200 ? 3 : 0], ['megaburger', t > 320 ? (t > 520 ? 4 : 2) : 0]] },
+  { id: 'cuisine', name: 'Les Cuisines', d: 'Grills, friteuses et flammes', minion: 'hotdog',
+    mix: t => [['hotdog', 8], ['pizza', t > 10 ? 7 : 2], ['fry', 6], ['nugget', 5], ['donut', 3], ['megaburger', t > 120 ? 3 : 1]] },
+  { id: 'drive', name: 'Le Drive', d: 'Parking, enseignes et gobelets', minion: 'soda',
+    mix: t => [['soda', 7], ['pizza', 6], ['donut', 6], ['hotdog', 5], ['megaburger', t > 60 ? 3 : 1], ['nugget', 3]] },
 ];
 const WORLDS = [
   { id: 'w1', name: 'Monde 1 — Valombre', short: 'Valombre', zones: [0, 1, 2], final: 'f_dragon' },
@@ -279,6 +302,7 @@ const WORLDS = [
   { id: 'w3', name: 'Monde 3 — Glacenoire', short: 'Glacenoire', zones: [6, 7, 8], final: 'f_queen' },
   { id: 'w4', name: 'Monde 4 — Morne-Eau', short: 'Morne-Eau', zones: [9, 10, 11], final: 'f_levi' },
   { id: 'w5', name: 'Monde 5 — La Décharge', short: 'La Décharge', zones: [12, 13, 14], final: 'f_trash' },
+  { id: 'w6', name: 'Monde 6 — Fast-Food', short: 'Fast-Food', zones: [15, 16, 17], final: 'f_burger' },
 ];
 const DIFFS = [{ id: 0, name: 'Normal', hp: 1, dmg: 1, gold: 1, spawn: 1, d: 'Le jeu de base' }, { id: 1, name: 'Difficile', hp: 1.4, dmg: 1.2, gold: 1.5, spawn: 1.15, d: 'Monstres plus solides · or ×1,5' }, { id: 2, name: 'Cauchemar', hp: 2, dmg: 1.5, gold: 2.2, spawn: 1.3, d: 'Pour les plus fous · or ×2,2' }];
 const WAVES_PER_ZONE = 10, LAST_WAVE = 25;
@@ -300,9 +324,9 @@ for (const id in WEAPONS) { const W = WEAPONS[id]; if (W.base && PIMG[W.base]) {
 const PICK_IDS = ['chest', 'food', 'magnet', 'heart', 'scroll', 'gold', 'gift', 'qitem'];
 // Événement de Noël : du 1er décembre au 6 janvier (date AAAA-MM-JJ)
 const isXmas = d => { const m = +d.slice(5, 7), j = +d.slice(8, 10); return m === 12 || (m === 1 && j <= 6); };
-const MININAME = { skel: 'Ossyrion, le Squelette chef', spider: 'Tisseuse, la Mère des araignées', zombie: 'Gargouillard, le Zombie géant', wraith: 'Hurlevent, le Spectre ancien', magma: 'Brasier, le Cœur de magma', knight: 'Sire Noirval, le Chevalier noir', icewolf: 'Crocs-Blancs, le Loup alpha', frostbat: 'Givrelle, la Reine des chauves-souris', iceknight: 'Sire Glacior, le Chevalier de glace', frog: 'Gros-Ventre, le Crapaud roi', drowned: 'Le Capitaine noyé', siren: 'Ondine, la Sirène noire', merfolk: 'Trident, le Chef des hommes-poissons', crab: 'Carapace, le Crabe titan', rat: 'Croc-Pourri, le Rat géant', sludge: 'Glouglou, la Boue vivante', canbot: 'Rouillard, le Robot-canette', trashbag: 'Gros-Sac, le Sac crevé', raccoon: 'Masque, le Raton chef' };
+const MININAME = { skel: 'Ossyrion, le Squelette chef', spider: 'Tisseuse, la Mère des araignées', zombie: 'Gargouillard, le Zombie géant', wraith: 'Hurlevent, le Spectre ancien', magma: 'Brasier, le Cœur de magma', knight: 'Sire Noirval, le Chevalier noir', icewolf: 'Crocs-Blancs, le Loup alpha', frostbat: 'Givrelle, la Reine des chauves-souris', iceknight: 'Sire Glacior, le Chevalier de glace', frog: 'Gros-Ventre, le Crapaud roi', drowned: 'Le Capitaine noyé', siren: 'Ondine, la Sirène noire', merfolk: 'Trident, le Chef des hommes-poissons', crab: 'Carapace, le Crabe titan', rat: 'Croc-Pourri, le Rat géant', sludge: 'Glouglou, la Boue vivante', canbot: 'Rouillard, le Robot-canette', trashbag: 'Gros-Sac, le Sac crevé', raccoon: 'Masque, le Raton chef', fry: 'Grande Frite, la Frite géante', nugget: 'Croustillant, le Nugget royal', soda: 'Pétillant, le Gobelet géant', hotdog: 'Saucisson, le Hot-dog chef', pizza: 'Margarita, la Part géante', donut: 'Glaçure, le Donut fou' };
 const TRAP_IDS = ['spikes', 'web', 'grave', 'lava', 'fire', 'ice', 'icicle', 'frostvent', 'bog'];
-const TRAP_OF = { plaine: 'spikes', foret: 'web', crypte: 'grave', cendre: 'lava', forge: 'lava', citadelle: 'fire', toundra: 'ice', caverne: 'icicle', palais: 'frostvent', marais: 'bog', engloutie: 'bog', decharge: 'spikes', egouts: 'bog', casse: 'fire' };
+const TRAP_OF = { plaine: 'spikes', foret: 'web', crypte: 'grave', cendre: 'lava', forge: 'lava', citadelle: 'fire', toundra: 'ice', caverne: 'icicle', palais: 'frostvent', marais: 'bog', engloutie: 'bog', decharge: 'spikes', egouts: 'bog', casse: 'fire', salle: 'bog', cuisine: 'fire', drive: 'spikes' };
 const TRAP_INFO = { spikes: 'Pièges à pointes', web: 'Toiles qui ralentissent', grave: 'Tombes qui relâchent des morts', lava: 'Lave brûlante', fire: 'Braseros qui explosent', ice: 'Glace qui fait glisser', icicle: 'Stalactites qui tombent', frostvent: 'Souffles glacés', bog: 'Vase qui ralentit' };
 const EVENT_IDS = ['altar', 'merchant', 'cursed'];
 // effet des pièges sur le déplacement (partagé avec la prédiction du client) ; traps = [{k,x,y,r,on}]
@@ -348,6 +372,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
       else if (k === 'xp') p.petXp += x; else if (k === 'magnet') p.magnet *= 1 + x / 100; else if (k === 'range') p.range *= 1 + x / 100; else if (k === 'cd') p.cdMul *= 1 - x / 100;
       else if (k === 'gold') p.petGold += x; else if (k === 'regen') p.regen += x; else if (k === 'armor') p.armor += x; else if (k === 'area') p.area *= 1 + x / 100; });
     if (p.hero === 'esclave') { p.petGold += 20; p.magnet *= 1.35; }
+    if (p.hero === 'burger') p.regen += .5;
     const RL = p.relics || []; if (RL.includes('dragon')) p.maxHp += 30; if (RL.includes('skull')) { p.maxHp = Math.round(p.maxHp * .85); p.dmgMul *= 1.25; }
     if (RL.includes('rune')) p.magnet *= 2; if (RL.includes('eye')) p.range *= 1.15; p.dashMax = RL.includes('hourglass') ? 1.32 : 2.2;
     if (MOD === 'glass') { p.maxHp = Math.round(p.maxHp * .5); p.dmgMul *= 2; }
@@ -370,7 +395,7 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
   function setInput(id, mx, my) { const p = find(id); if (!p) return; mx = +mx || 0; my = +my || 0; const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; } p.mx = mx; p.my = my; }
   function heal(p, n, quiet) { const b = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); if (!quiet && p.hp > b) { EV({ k: 'num', x: R(p.x), y: R(p.y - 14), v: R(p.hp - b), c: 3 }); SFX('heal', p.id); } }
   // XP commune à toute l'équipe : un seul niveau, chaque montée de niveau donne un choix à chaque joueur
-  function teamXP(v) { const xb = G.players.length ? 1 + G.players.reduce((a, q) => a + .05 * ((q.meta.xp || 0) + ((q.meta.mast || 1) >= 8 ? 1 : 0)) + (q.petXp || 0) / 100, 0) / G.players.length : 1; G.xp += v * xb * xpMul(G.lvl); while (G.xp >= G.xpNext) { G.xp -= G.xpNext; G.lvl++; G.xpNext = xpFor(G.lvl); for (const q of G.players) { q.lvl = G.lvl; q.pending++; } } }
+  function teamXP(v) { const xb = G.players.length ? 1 + G.players.reduce((a, q) => a + .05 * ((q.meta.xp || 0) + ((q.meta.mast || 1) >= 8 ? 1 : 0)) + (q.petXp || 0) / 100, 0) / G.players.length : 1; G.xp += v * xb * xpMul(G.lvl); while (G.xp >= G.xpNext) { G.xp -= G.xpNext; G.lvl++; G.xpNext = xpFor(G.lvl); for (const q of G.players) { q.lvl = G.lvl; q.pending++; if (q.hero === 'burger' && !q.down) q.hp = Math.min(q.maxHp, q.hp + 10); } } }
   function skill(id) { const p = find(id); if (!p || p.down || p.afk || p.skCd > 0 || (p.choices && !G.solo)) return; const S = SKILLS[p.hero]; if (!S) return;
     p.skCd = S.cd; p.nSkill = (p.nSkill | 0) + 1; curW = 'skill'; WX = null; const lv = 1 + p.lvl / 25; EV({ k: 'text', x: R(p.x), y: R(p.y - 22), s: S.name.toUpperCase(), c: '#ffe08a' });
     if (p.hero === 'brakk') { let dx = p.dir.x, dy = p.dir.y; const l = Math.hypot(dx, dy) || 1; p.ddx = dx / l; p.ddy = dy / l; p.dashT = .38; p.inv = Math.max(p.inv, .8);
@@ -382,6 +407,8 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
     else if (p.hero === 'ysolde') { query(p.x, p.y, 176, e => { if (d2(e, p.x, p.y) < 150 * 150) { e.frz = e.boss || e.mini ? 1 : 3; e.slow = Math.max(e.slow || 0, 5); hit(e, 25 * lv, {}, p); } }); EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: 150, l: .5, c: '#bff0ff' }); SFX('zap'); }
     else if (p.hero === 'malric') { for (let i = 0; i < 5; i++) { const a = i * TAU / 5; G.allies.push({ owner: p, x: clamp(p.x + Math.cos(a) * 20, IN.x0 + 8, IN.x1 - 8), y: clamp(p.y + Math.sin(a) * 16, IN.y0 + 8, IN.y1 - 8), life: 14, dmg: 14 * lv, t: 0, face: 1, evo: false });
       EV({ k: 'puff', x: R(p.x + Math.cos(a) * 20), y: R(p.y + Math.sin(a) * 16), c: '#8aff9a', n: 8 }); } SFX('heal', p.id); }
+    else if (p.hero === 'burger') { heal(p, p.maxHp * .25); p.rage = Math.max(p.rage, 5); for (let i = 0; i < 16; i++) { const a = i * TAU / 16; shoot(p, { vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, dmg: 24 * lv, pierce: 3, life: .8, img: 'f_fries', kb: 40 }); } for (let i = G.projs.length - 16; i < G.projs.length; i++) G.projs[i].w = 'skill';
+      EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: 60, l: .4, c: '#ffd860' }); EV({ k: 'puff', x: R(p.x), y: R(p.y), c: '#ff6a3a', n: 14 }); SFX('heal', p.id); }
     else if (p.hero === 'esclave') { p.inv = Math.max(p.inv, .6); aoe(p.x, p.y, 105, 50 * lv, 220, p); heal(p, p.maxHp * .15);
       for (let k = 0; k < 3; k++) EV({ k: 'fx', f: 'ring', x: R(p.x), y: R(p.y), R: 40 + k * 32, l: .3 + k * .08, c: k === 1 ? '#c89a5a' : '#c8c0b0' }); EV({ k: 'puff', x: R(p.x), y: R(p.y), c: '#a89a80', n: 18 }); EV({ k: 'shake', v: 4 }); SFX('boom'); }
     else if (p.hero === 'esteban') { p.inv = Math.max(p.inv, 1.2); const L = []; query(p.x, p.y, 180, e => { if (!e.dead && d2(e, p.x, p.y) < 170 * 170) L.push(e); }); L.sort((a, b) => d2(a, p.x, p.y) - d2(b, p.x, p.y));
@@ -531,8 +558,8 @@ function createGame(solo, worldId, opts) { opts = opts || {}; const ST = opts.st
         if (e.tele > 0) { e.tele -= dt; sp *= .4; if (e.tele <= 0) { const k = 3 + 2 * n, base = Math.atan2(dy, dx); for (let i = 0; i < k; i++) eShoot(e.x, e.y, base + (i - (k - 1) / 2) * .2, 125, e.dmg * .8, 'fire', 4); SFX('boom'); } }
         else if (e.ct <= 0) { e.ct = 2.4; e.tele = .35; }
         break; }
-      case 'f_dragon': case 'f_lord': case 'f_queen': case 'f_levi': case 'f_trash': { const pj = e.type === 'f_queen' ? 'shard' : e.type === 'f_levi' ? 'water' : e.type === 'f_trash' ? 'spit' : 'fire';
-        const rage = e.hp < e.maxHp * .5, cd = rage ? 2.2 : 3.2, seq = e.type === 'f_dragon' ? ['breath', 'dash', 'meteors', 'breath', 'summon'] : e.type === 'f_levi' ? ['ring', 'summon', 'breath', 'meteors', 'dash'] : e.type === 'f_trash' ? ['summon', 'breath', 'ring', 'dash', 'meteors'] : e.type === 'f_queen' ? ['ring', 'meteors', 'dash', 'breath', 'summon'] : ['ring', 'dash', 'meteors', 'summon', 'ring'];
+      case 'f_dragon': case 'f_lord': case 'f_queen': case 'f_levi': case 'f_trash': case 'f_burger': { const pj = e.type === 'f_queen' ? 'shard' : e.type === 'f_levi' ? 'water' : e.type === 'f_trash' ? 'spit' : 'fire';
+        const rage = e.hp < e.maxHp * .5, cd = rage ? 2.2 : 3.2, seq = e.type === 'f_dragon' ? ['breath', 'dash', 'meteors', 'breath', 'summon'] : e.type === 'f_levi' ? ['ring', 'summon', 'breath', 'meteors', 'dash'] : e.type === 'f_trash' ? ['summon', 'breath', 'ring', 'dash', 'meteors'] : e.type === 'f_burger' ? ['dash', 'summon', 'breath', 'meteors', 'ring'] : e.type === 'f_queen' ? ['ring', 'meteors', 'dash', 'breath', 'summon'] : ['ring', 'dash', 'meteors', 'summon', 'ring'];
         if (d < 60 && !e.charge) sp *= .3;
         if (e.burst > 0) { e.t2 -= dt; sp = 0; if (e.t2 <= 0) { e.burst--; e.t2 = .22; const k = rage ? 11 : 9, base = Math.atan2(dy, dx); for (let i = 0; i < k; i++) eShoot(e.x, e.y, base + (i - (k - 1) / 2) * .11, 140, e.dmg * .7, pj, 4); SFX('boom'); } }
         else if (e.charge > 0) { e.charge -= dt; vx = e.cdx; vy = e.cdy; sp = 195; }
