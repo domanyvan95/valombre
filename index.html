@@ -3242,7 +3242,7 @@ $('bNgCancel').onclick=()=>{$('namegate').classList.add('hidden');$('menu').clas
 const worldIdx=id=>{const i=VC.WORLDS.findIndex(w=>w.id===id);return i<0?(id==='cendre'?1:0):i;};
 function menuMi(){const w=VC.WORLDS[worldIdx(state==='lobby'&&lobby?lobby.map:mapSel)];return w.zones[0];}
 const MAPTHUMB=BGS.map(b=>{const c=mk(192,108),x=c.getContext('2d');x.imageSmoothingEnabled=true;x.drawImage(b,0,0,AW,AH,0,0,192,108);return url(c);});
-function worldOk(id){const i=VC.WORLDS.findIndex(w=>w.id===id);return i<=0||!!META.wins[VC.WORLDS[i-1].id];}
+function worldOk(id){const i=VC.WORLDS.findIndex(w=>w.id===id);return i<=0||id==='w5'||!!META.wins[VC.WORLDS[i-1].id];}
 function mapButtons(sel,dis,lockAll){const s0=VC.WORLDS[worldIdx(sel)].id;return VC.WORLDS.map((w,i)=>{const fb=VC.BOSSES.find(b=>b.id===w.final),lk=lockAll!==false&&!worldOk(w.id);return`<button class="mapb${w.id===s0?' sel':''}${lk?' wlock':''}" data-m="${w.id}"${dis?' disabled':''}><img src="${MAPTHUMB[w.zones[0]]}" alt=""><div><b>${lk?'🔒 ':''}${esc(w.name.toUpperCase())}</b><span>${lk?'Termine le '+esc(VC.WORLDS[i-1].name)+' pour le débloquer':w.zones.map(z=>esc(VC.MAPS[z].name)).join(' → ')+' → '+esc(fb.name.split(',')[0])}</span></div></button>`;}).join('');}
 function diffTabs(sel,dis){return VC.DIFFS.map(d=>`<button class="btn${d.id===sel?' sel':''}" data-d="${d.id}"${dis?' disabled':''}>${d.name}</button>`).join('');}
 function buildDiffs(){$('diffs').innerHTML=diffTabs(diffSel,false);$('bInf').textContent='Mode Infini : '+(infSel?'oui':'non');$('bInf').classList.toggle('on',infSel);
@@ -3268,7 +3268,7 @@ function loop(t){const dt=Math.min(1/30,(t-last)/1000);autoQ(t-last);last=t;
   if(!pausedLocal)stepLocal(dt*(mode==='net'?(cur?cur.sp:1):SPEED));}
  ambient(dt,(state==='play'||state==='over')&&cur?cur.M:menuMi());playSong(pickSong());
  render(t);requestAnimationFrame(loop);}
-const VERSION='3.35',VDATE='26 déc. 2026',VNOTE='nouveau héros Esclave et Monde 5 : La Décharge';
+const VERSION='3.36',VDATE='26 déc. 2026',VNOTE='le Monde 5 est ouvert à tous';
 $('ver').textContent='VERSION '+VERSION;
 buildMenu();showWho();if(!myNameV)openNameGate('');else setTimeout(bgConnect,600);
 if(location.protocol!=='file:')setTimeout(()=>{if(!ws)connect(()=>{showErr('');listRooms();});},600);
