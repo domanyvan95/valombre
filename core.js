@@ -29,7 +29,7 @@ const HEROES = [
     passive: 'Parade : 12 % de chance de bloquer un coup et de riposter tout autour de lui.' },
   { id: 'esclave', name: 'Esclave', title: 'Le Mendiant', role: 'Bagarreur · corps à corps', color: '#c89a5a', hp: 125, speed: 80, dmg: 1, armor: 1, weapon: 'x_chain', range: 46, stars: { PV: 4, Vitesse: 4, 'Dégâts': 3, 'Portée': 2 },
     passive: "Débrouillard : +20 % d'or et il attire les objets de plus loin." },
-  { id: 'burger', name: 'Burger', title: 'Le Roi du Fast-Food', role: 'Cuistot · polyvalent', color: '#ff6a3a', hp: 130, speed: 74, dmg: 1.05, armor: 0, weapon: 'f_spatula', range: 56, stars: { PV: 4, Vitesse: 3, 'Dégâts': 4, 'Portée': 3 },
+  { id: 'burger', name: 'Grég', title: 'Le Chef', role: 'Cuistot · polyvalent', color: '#ff6a3a', hp: 130, speed: 74, dmg: 1.05, armor: 0, weapon: 'f_spatula', range: 56, stars: { PV: 4, Vitesse: 3, 'Dégâts': 4, 'Portée': 3 },
     passive: 'Menu XXL : il régénère 0,5 PV par seconde et chaque niveau gagné lui rend 10 PV.' },
 ];
 const HERO_IDS = HEROES.map(h => h.id);
